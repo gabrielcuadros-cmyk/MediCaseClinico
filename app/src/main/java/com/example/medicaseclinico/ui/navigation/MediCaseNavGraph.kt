@@ -23,6 +23,7 @@ import com.example.medicaseclinico.ui.screens.history.TemperatureHistoryRoute
 import com.example.medicaseclinico.ui.screens.lossmode.LossModeRoute
 import com.example.medicaseclinico.ui.screens.map.MapRoute
 import com.example.medicaseclinico.ui.screens.notifications.NotificationSettingsRoute
+import com.example.medicaseclinico.ui.screens.reminders.RemindersRoute
 import com.example.medicaseclinico.ui.screens.security.SecurityRoute
 import com.example.medicaseclinico.ui.screens.users.AuthorizedUsersRoute
 import com.example.medicaseclinico.ui.screens.users.add.AddUserRoute
@@ -53,7 +54,13 @@ fun MediCaseNavGraph(
     NavHost(
         navController = navController,
         startDestination = TopLevelDestination.HOME.route,
-        modifier = modifier
+        modifier = modifier,
+        // Las pestañas se deslizan hacia su lado de la barra inferior y las pantallas
+        // secundarias entran desde la derecha (ver NavTransitions).
+        enterTransition = NavTransitions.enter,
+        exitTransition = NavTransitions.exit,
+        popEnterTransition = NavTransitions.popEnter,
+        popExitTransition = NavTransitions.popExit
     ) {
         composable(TopLevelDestination.HOME.route) {
             DashboardRoute(
@@ -129,6 +136,7 @@ fun MediCaseNavGraph(
                 onOpenUsers = { navController.navigate(SecondaryRoutes.AUTHORIZED_USERS) },
                 onAddUser = { navController.navigate(SecondaryRoutes.ADD_USER) },
                 onOpenNotifications = { navController.navigate(SecondaryRoutes.NOTIFICATION_SETTINGS) },
+                onOpenReminders = { navController.navigate(SecondaryRoutes.REMINDERS) },
                 onSignOut = onSignOut,
                 canControlCase = canControlCase,
                 canManageUsers = canManageUsers
@@ -166,6 +174,9 @@ fun MediCaseNavGraph(
             } else {
                 NoPermissionScreen()
             }
+        }
+        composable(SecondaryRoutes.REMINDERS) {
+            RemindersRoute(onBack = { navController.popBackStack() })
         }
         composable(SecondaryRoutes.NOTIFICATION_SETTINGS) {
             NotificationSettingsRoute(onBack = { navController.popBackStack() })

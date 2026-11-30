@@ -5,6 +5,7 @@ package com.example.medicaseclinico.ui.navigation
  */
 object SecondaryRoutes {
     const val NOTIFICATION_SETTINGS = "notification_settings"
+    const val REMINDERS = "reminders"
     const val GEOFENCE_CONFIG = "geofence_config"
     const val LOSS_MODE = "loss_mode"
     const val ADD_USER = "add_user"
@@ -20,6 +21,7 @@ object SecondaryRoutes {
         AUTHORIZED_USERS to TopLevelDestination.SECURITY,
         USER_PERMISSIONS to TopLevelDestination.SECURITY,
         NOTIFICATION_SETTINGS to TopLevelDestination.SECURITY,
+        REMINDERS to TopLevelDestination.SECURITY,
         GEOFENCE_CONFIG to TopLevelDestination.MAP,
         LOSS_MODE to TopLevelDestination.MAP,
         ADD_USER to TopLevelDestination.SECURITY

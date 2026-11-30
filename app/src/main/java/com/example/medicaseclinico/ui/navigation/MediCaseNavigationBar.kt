@@ -2,16 +2,19 @@ package com.example.medicaseclinico.ui.navigation
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeviceThermostat
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.outlined.DeviceThermostat
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.SpaceDashboard
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SpaceDashboard
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
@@ -23,8 +26,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,7 +45,7 @@ import com.example.medicaseclinico.ui.theme.MediCaseTheme
  * Recibe qué pestaña está activa y avisa con [onNavigate] cuál se tocó.
  * Así se puede previsualizar y testear de forma aislada.
  *
- * @param currentDestination pestaña activa (se pinta en Azul Eléctrico).
+ * @param currentDestination pestaña activa (se pinta en carmesí).
  * @param onNavigate callback al tocar una pestaña.
  * @param activeAlertsCount alertas sin revisar; si es > 0 se muestra un indicador rojo.
  * @param destinations pestañas que puede ver la cuenta (un invitado sin permiso no ve Temp o Mapa).
@@ -86,8 +90,8 @@ fun MediCaseNavigationBar(
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = MaterialTheme.colorScheme.primary,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                        // El diseño marca la pestaña activa solo con color, sin "píldora".
-                        indicatorColor = Color.Transparent,
+                        // Píldora luminosa que se desliza hacia la pestaña activa (la anima Material).
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -105,8 +109,19 @@ private fun NavigationIcon(
     activeAlertsCount: Int
 ) {
     val icon = if (isSelected) destination.selectedIcon else destination.unselectedIcon
+    // El ícono activo "salta" con un resorte al elegirse.
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) ACTIVE_ICON_SCALE else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "navIconScale"
+    )
+    val bounce = Modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
     if (destination == TopLevelDestination.ALERTS && activeAlertsCount > 0) {
         BadgedBox(
+            modifier = bounce,
             badge = {
                 Badge(
                     containerColor = MaterialTheme.colorScheme.error,
@@ -119,9 +134,11 @@ private fun NavigationIcon(
             Icon(imageVector = icon, contentDescription = null)
         }
     } else {
-        Icon(imageVector = icon, contentDescription = null)
+        Icon(imageVector = icon, contentDescription = null, modifier = bounce)
     }
 }
+
+private const val ACTIVE_ICON_SCALE = 1.18f
 
 /** "99+" para no desbordar el indicador con cifras grandes. */
 private fun formatBadgeCount(count: Int): String =
@@ -132,20 +149,20 @@ private fun formatBadgeCount(count: Int): String =
 // ------------------------------------------------------------------
 private val TopLevelDestination.selectedIcon: ImageVector
     get() = when (this) {
-        TopLevelDestination.HOME -> Icons.Filled.Home
-        TopLevelDestination.TEMPERATURE -> Icons.Filled.DeviceThermostat
-        TopLevelDestination.MAP -> Icons.Filled.LocationOn
-        TopLevelDestination.ALERTS -> Icons.Filled.Error
-        TopLevelDestination.SECURITY -> Icons.Filled.ManageAccounts
+        TopLevelDestination.HOME -> Icons.Rounded.SpaceDashboard
+        TopLevelDestination.TEMPERATURE -> Icons.Rounded.Thermostat
+        TopLevelDestination.MAP -> Icons.Rounded.Explore
+        TopLevelDestination.ALERTS -> Icons.Rounded.NotificationsActive
+        TopLevelDestination.SECURITY -> Icons.Rounded.Shield
     }
 
 private val TopLevelDestination.unselectedIcon: ImageVector
     get() = when (this) {
-        TopLevelDestination.HOME -> Icons.Outlined.Home
-        TopLevelDestination.TEMPERATURE -> Icons.Outlined.DeviceThermostat
-        TopLevelDestination.MAP -> Icons.Outlined.LocationOn
-        TopLevelDestination.ALERTS -> Icons.Outlined.ErrorOutline
-        TopLevelDestination.SECURITY -> Icons.Outlined.ManageAccounts
+        TopLevelDestination.HOME -> Icons.Outlined.SpaceDashboard
+        TopLevelDestination.TEMPERATURE -> Icons.Outlined.Thermostat
+        TopLevelDestination.MAP -> Icons.Outlined.Explore
+        TopLevelDestination.ALERTS -> Icons.Outlined.NotificationsNone
+        TopLevelDestination.SECURITY -> Icons.Outlined.Shield
     }
 
 // ------------------------------------------------------------------
