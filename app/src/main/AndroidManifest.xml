@@ -24,19 +24,39 @@
         tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- Ubicación precisa para BLE y Mapa/Geocercas -->
+    <!--
+      Ubicación del teléfono: la usa el Mapa para mostrar dónde está la persona junto al
+      estuche (con permiso en tiempo de ejecución) y el Bluetooth en versiones antiguas.
+      La posición del estuche nunca sale de aquí: viene de su propio GPS.
+    -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Descarga del mapa (OpenStreetMap). No se pide la ubicación del teléfono para el mapa -->
+    <!--
+      Calendario del teléfono: el asistente lee título, hora y lugar de los eventos próximos
+      para aconsejar según la agenda. Solo lectura y solo si la persona lo permite.
+    -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
+    <!-- Descarga del mapa (OpenStreetMap), el clima y el asistente de IA -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android 13+ (API 33): permiso para mostrar notificaciones de alerta -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Las alarmas de los recordatorios de insulina se pierden al apagar el teléfono: se reprograman al arrancar -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Para saber si el teléfono tiene dictado por voz (Android 11+ oculta las demás apps). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MediCaseApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -55,6 +75,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Recordatorios de insulina: la alarma de cada hora y la reprogramación al arrancar -->
+        <receiver
+            android:name=".data.reminder.ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Widget de la pantalla de inicio "Estado de la insulina" (Jetpack Glance) -->
         <receiver
