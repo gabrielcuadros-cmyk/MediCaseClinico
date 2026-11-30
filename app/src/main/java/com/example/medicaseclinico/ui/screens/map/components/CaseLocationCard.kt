@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.map.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,7 @@ import com.example.medicaseclinico.ui.theme.MediCaseTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val CardShape = RoundedCornerShape(16.dp)
+private val CardShape = FuturisticCardShape
 
 /**
  * Tarjeta bajo el mapa: coordenadas del estuche, hace cuánto se recibieron y

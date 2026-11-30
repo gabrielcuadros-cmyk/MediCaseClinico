@@ -100,9 +100,14 @@ private const val STYLE_LOAD_TIMEOUT_MS = 8_000L
  *
  * @param marker posición del estuche, o null si no hay ninguna que mostrar.
  * La cámara la sigue hasta que el usuario mueve el mapa.
+ * @param phoneMarker posición del teléfono de la persona (punto distinto al del estuche),
+ * o null si no se conoce. Nunca mueve la cámara por sí sola.
  * @param circles zonas de seguridad, con su radio en metros reales.
  * @param recenterRequests contador de veces que el usuario pidió centrar el
  * mapa en el estuche; cada incremento vuelve a centrarlo y a seguirlo.
+ * @param fitBothRequests contador de veces que el usuario pidió ver al estuche y al
+ * teléfono a la vez; cada incremento ajusta el zoom para que quepan los dos.
+ * @param zoneFocus zona que se encuadra cuando [zoneFocusRequests] aumenta (toque en su nombre).
  * @param centerPicker si no es null, el mapa pasa al modo "elegir un punto":
  * deja de seguir al estuche, dibuja un círculo destacado alrededor de su
  * centro y atenúa [circles] para que no se confundan con él.
@@ -115,8 +120,12 @@ private const val STYLE_LOAD_TIMEOUT_MS = 8_000L
 fun MediCaseMap(
     modifier: Modifier = Modifier,
     marker: GeoPoint? = null,
+    phoneMarker: GeoPoint? = null,
     circles: List<MapCircle> = emptyList(),
     recenterRequests: Int = 0,
+    fitBothRequests: Int = 0,
+    zoneFocus: MapCircle? = null,
+    zoneFocusRequests: Int = 0,
     centerPicker: MapCenterPicker? = null,
     onCenterChanged: (GeoPoint) -> Unit = {},
     overlay: @Composable BoxScope.() -> Unit = {}
@@ -139,8 +148,12 @@ fun MediCaseMap(
             key(attempt) {
                 MapLibreMapView(
                     marker = marker,
+                    phoneMarker = phoneMarker,
                     circles = circles,
                     recenterRequests = recenterRequests,
+                    fitBothRequests = fitBothRequests,
+                    zoneFocus = zoneFocus,
+                    zoneFocusRequests = zoneFocusRequests,
                     centerPicker = centerPicker,
                     onCenterChanged = onCenterChanged,
                     onLoadFailed = { loadFailed = true },
@@ -233,8 +246,12 @@ private fun MapUnavailablePanel(
 @Composable
 private fun MapLibreMapView(
     marker: GeoPoint?,
+    phoneMarker: GeoPoint?,
     circles: List<MapCircle>,
     recenterRequests: Int,
+    fitBothRequests: Int,
+    zoneFocus: MapCircle?,
+    zoneFocusRequests: Int,
     centerPicker: MapCenterPicker?,
     onCenterChanged: (GeoPoint) -> Unit,
     onLoadFailed: () -> Unit,
@@ -250,7 +267,7 @@ private fun MapLibreMapView(
 
     // Se pregunta al tema de la app y no al del sistema: el usuario puede
     // haber elegido una apariencia distinta de la del teléfono.
-    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val styleUrl = if (isDarkTheme) MAP_STYLE_DARK_URL else MAP_STYLE_LIGHT_URL
 
     // Como en el diseño: pin rojo de alerta con insignia azul, y zonas en azul primario.
@@ -262,12 +279,17 @@ private fun MapLibreMapView(
     )
     val circleColor = MaterialTheme.colorScheme.primary.toArgb()
     val mutedCircleColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+    // El teléfono es verde (la persona) para no confundirse con el azul de las zonas ni el rojo del estuche.
+    val phoneDotColor = MediCaseTheme.statusColors.safe.toArgb()
+    val phoneDotBorderColor = MaterialTheme.colorScheme.surface.toArgb()
 
     // Un MapView destruido no se puede reutilizar: si cambia el dueño del
     // ciclo de vida, se crea un mapa nuevo en vez de reconectar el anterior.
     // También al cambiar de tema: el estilo y los colores del pin son otros.
     val handle = remember(context, lifecycleOwner, isDarkTheme) {
-        createMapOrNull(context, pinColors, circleColor, mutedCircleColor, fitPaddingPx)
+        createMapOrNull(
+            context, pinColors, circleColor, mutedCircleColor, fitPaddingPx, phoneDotColor, phoneDotBorderColor
+        )
     }
     if (handle == null) {
         LaunchedEffect(Unit) { currentOnLoadFailed() }
@@ -276,13 +298,19 @@ private fun MapLibreMapView(
     val mapView = handle.mapView
     val content = handle.content
 
-    SideEffect { content.show(marker, circles, centerPicker) }
+    SideEffect { content.show(marker, circles, centerPicker, phoneMarker) }
     LaunchedEffect(handle) {
         delay(STYLE_LOAD_TIMEOUT_MS)
         if (!content.isAttached) currentOnLoadFailed()
     }
     LaunchedEffect(content, recenterRequests) {
         if (recenterRequests > 0) content.recenter()
+    }
+    LaunchedEffect(content, fitBothRequests) {
+        if (fitBothRequests > 0) content.fitBoth()
+    }
+    LaunchedEffect(content, zoneFocusRequests) {
+        if (zoneFocusRequests > 0) zoneFocus?.let { content.fitZone(it) }
     }
 
     DisposableEffect(handle) {
@@ -336,7 +364,9 @@ private fun createMapOrNull(
     pinColors: MapPinColors,
     @ColorInt circleColor: Int,
     @ColorInt mutedCircleColor: Int,
-    fitPaddingPx: Int
+    fitPaddingPx: Int,
+    @ColorInt phoneDotColor: Int,
+    @ColorInt phoneDotBorderColor: Int
 ): MapHandle? =
     try {
         MapLibre.getInstance(context.applicationContext)
@@ -346,7 +376,9 @@ private fun createMapOrNull(
                 pinBitmap = MapContentRenderer.createPinBitmap(context, pinColors),
                 circleColor = circleColor,
                 mutedCircleColor = mutedCircleColor,
-                fitPaddingPx = fitPaddingPx
+                fitPaddingPx = fitPaddingPx,
+                phoneDotColor = phoneDotColor,
+                phoneDotBorderColor = phoneDotBorderColor
             )
         )
     } catch (e: Exception) {

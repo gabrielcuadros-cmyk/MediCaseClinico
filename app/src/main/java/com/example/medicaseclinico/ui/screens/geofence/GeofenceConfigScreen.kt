@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.geofence
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ private val CenterPinSize = 44.dp
 private val SliderThumbSize = 20.dp
 private val SliderTrackHeight = 4.dp
 private val FieldShape = RoundedCornerShape(12.dp)
-private val ZoneCardShape = RoundedCornerShape(14.dp)
+private val ZoneCardShape = FuturisticCardShape
 
 /**
  * Entrada de "Configurar Geocerca": conecta el ViewModel con la pantalla sin
@@ -138,6 +139,7 @@ fun GeofenceConfigRoute(
         onNameChange = viewModel::onNameChange,
         onRadiusChange = viewModel::onRadiusChange,
         onCenterChanged = viewModel::onCenterChanged,
+        onZoneClick = viewModel::onZoneSelected,
         onSave = viewModel::save,
         onDeleteZone = viewModel::deleteZone,
         onRetry = viewModel::retry,
@@ -159,6 +161,7 @@ fun GeofenceConfigScreen(
     onNameChange: (String) -> Unit,
     onRadiusChange: (Int) -> Unit,
     onCenterChanged: (GeoPoint) -> Unit,
+    onZoneClick: (Long) -> Unit = {},
     onSave: () -> Unit,
     onDeleteZone: (Long) -> Unit,
     onRetry: () -> Unit,
@@ -229,6 +232,7 @@ fun GeofenceConfigScreen(
                         onNameChange = onNameChange,
                         onRadiusChange = onRadiusChange,
                         onCenterChanged = onCenterChanged,
+                        onZoneClick = onZoneClick,
                         onDeleteZone = onDeleteZone
                     )
 
@@ -259,6 +263,7 @@ private fun GeofenceConfigContent(
     onNameChange: (String) -> Unit,
     onRadiusChange: (Int) -> Unit,
     onCenterChanged: (GeoPoint) -> Unit,
+    onZoneClick: (Long) -> Unit = {},
     onDeleteZone: (Long) -> Unit
 ) {
     // Estado solo visual: la zona por la que se está preguntando. Se guarda
@@ -294,7 +299,7 @@ private fun GeofenceConfigContent(
         ) {
             ZoneNameField(name = zoneName, onNameChange = onNameChange)
             RadiusSlider(radiusMeters = state.radiusMeters, onRadiusChange = onRadiusChange)
-            SavedZones(zones = state.savedZones, onDeleteClick = { pendingDeleteId = it.id })
+            SavedZones(zones = state.savedZones, onZoneClick = onZoneClick, onDeleteClick = { pendingDeleteId = it.id })
         }
     }
 }
@@ -314,8 +319,13 @@ private fun ZonePickerMap(
             MapCircle(latitude = it.latitude, longitude = it.longitude, radiusMeters = it.radiusMeters)
         }
     }
-    val picker = remember(state.radiusMeters, state.mapStart) {
-        MapCenterPicker(radiusMeters = state.radiusMeters.toDouble(), start = state.mapStart)
+    val picker = remember(state.radiusMeters, state.mapStart, state.focusPoint, state.focusRequest) {
+        MapCenterPicker(
+            radiusMeters = state.radiusMeters.toDouble(),
+            start = state.mapStart,
+            focus = state.focusPoint,
+            focusRequest = state.focusRequest
+        )
     }
 
     MediCaseMap(
@@ -468,6 +478,7 @@ private fun FieldLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun SavedZones(
     zones: List<SavedZone>,
+    onZoneClick: (Long) -> Unit,
     onDeleteClick: (SavedZone) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,6 +487,13 @@ private fun SavedZones(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (zones.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.geofence_saved_zones_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (zones.isEmpty()) {
             Text(
                 text = stringResource(R.string.geofence_saved_zones_empty),
@@ -484,7 +502,7 @@ private fun SavedZones(
             )
         } else {
             zones.forEach { zone ->
-                SavedZoneCard(zone = zone, onDeleteClick = { onDeleteClick(zone) })
+                SavedZoneCard(zone = zone, onClick = { onZoneClick(zone.id) }, onDeleteClick = { onDeleteClick(zone) })
             }
         }
     }
@@ -493,9 +511,12 @@ private fun SavedZones(
 @Composable
 private fun SavedZoneCard(
     zone: SavedZone,
+    onClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    // Tocar la tarjeta lleva el mapa hasta esa zona: antes no hacía nada.
     Surface(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = ZoneCardShape,
         color = MaterialTheme.colorScheme.surface,

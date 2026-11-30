@@ -54,9 +54,14 @@ class GeofenceConfigViewModel(
         val name: String = "",
         val radiusMeters: Int = GeofenceLimits.DEFAULT_RADIUS_METERS,
         val center: GeoPoint? = null,
+        val focus: GeoPoint? = null,
+        val focusRequest: Int = 0,
         val isSaving: Boolean = false,
         val message: GeofenceConfigMessage? = null
     )
+
+    /** Últimas zonas mostradas: sirven para saber a dónde volar cuando se toca una. */
+    private var latestZones: List<Geofence> = emptyList()
 
     private val form = MutableStateFlow(Form())
     private val retryTrigger = MutableStateFlow(0)
@@ -96,6 +101,12 @@ class GeofenceConfigViewModel(
     /** El usuario dejó de mover el mapa: su centro es el centro de la zona nueva. */
     fun onCenterChanged(center: GeoPoint) {
         form.update { it.copy(center = center) }
+    }
+
+    /** La persona tocó una zona guardada: el mapa vuela hasta ella para verla. */
+    fun onZoneSelected(id: Long) {
+        val zone = latestZones.firstOrNull { it.id == id } ?: return
+        form.update { it.copy(focus = GeoPoint(zone.latitude, zone.longitude), focusRequest = it.focusRequest + 1) }
     }
 
     fun save() {
@@ -174,6 +185,7 @@ class GeofenceConfigViewModel(
         lastKnown: CaseLocation?,
         geofences: List<Geofence>
     ): GeofenceConfigUiState {
+        latestZones = geofences
         val casePosition = casePosition(liveState, lastKnown)
         val insideById = casePosition
             ?.let { locateCaseInGeofences(geofences, it.latitude, it.longitude) }
@@ -198,7 +210,9 @@ class GeofenceConfigViewModel(
                     isInside = insideById[geofence.id]
                 )
             },
-            message = form.message
+            message = form.message,
+            focusPoint = form.focus,
+            focusRequest = form.focusRequest
         )
     }
 

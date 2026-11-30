@@ -16,6 +16,7 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -42,11 +43,16 @@ data class MapCircle(
  *
  * @param start dónde abrir el mapa, o null si no hay ningún lugar conocido
  * desde el que empezar.
+ * @param focus lugar al que llevar la cámara cuando la persona toca una zona guardada.
+ * @param focusRequest contador de esos toques: cada incremento vuela de nuevo a [focus],
+ * aunque sea la misma zona de antes.
  */
 @Immutable
 data class MapCenterPicker(
     val radiusMeters: Double,
-    val start: GeoPoint?
+    val start: GeoPoint?,
+    val focus: GeoPoint? = null,
+    val focusRequest: Int = 0
 )
 
 /** Colores del marcador del estuche, ya resueltos desde el tema. */
@@ -73,18 +79,23 @@ internal class MapContentRenderer(
     private val pinBitmap: Bitmap,
     @param:ColorInt private val circleColor: Int,
     @param:ColorInt private val mutedCircleColor: Int,
-    private val fitPaddingPx: Int
+    private val fitPaddingPx: Int,
+    @param:ColorInt private val phoneDotColor: Int,
+    @param:ColorInt private val phoneDotBorderColor: Int
 ) {
     private var map: MapLibreMap? = null
     private var markerSource: GeoJsonSource? = null
     private var circlesSource: GeoJsonSource? = null
     private var pickerSource: GeoJsonSource? = null
+    private var phoneSource: GeoJsonSource? = null
     private var circlesFillLayer: FillLayer? = null
     private var circlesLineLayer: LineLayer? = null
 
     private var marker: GeoPoint? = null
+    private var phone: GeoPoint? = null
     private var circles: List<MapCircle> = emptyList()
     private var picker: MapCenterPicker? = null
+    private var handledFocusRequest = 0
 
     /** A quién avisar del punto elegido en el modo "elegir un punto". */
     var onCenterChanged: (GeoPoint) -> Unit = {}
@@ -140,6 +151,26 @@ internal class MapContentRenderer(
             )
         )
 
+        // El punto del teléfono va debajo del marcador del estuche: si están juntos, el
+        // estuche (lo que se busca) es lo que se ve. Un halo tenue y el punto con borde.
+        val phoneSource = GeoJsonSource(PHONE_SOURCE_ID)
+        style.addSource(phoneSource)
+        style.addLayer(
+            CircleLayer(PHONE_HALO_LAYER_ID, PHONE_SOURCE_ID).withProperties(
+                PropertyFactory.circleRadius(PHONE_HALO_RADIUS),
+                PropertyFactory.circleColor(phoneDotColor),
+                PropertyFactory.circleOpacity(PHONE_HALO_OPACITY)
+            )
+        )
+        style.addLayer(
+            CircleLayer(PHONE_DOT_LAYER_ID, PHONE_SOURCE_ID).withProperties(
+                PropertyFactory.circleRadius(PHONE_DOT_RADIUS),
+                PropertyFactory.circleColor(phoneDotColor),
+                PropertyFactory.circleStrokeColor(phoneDotBorderColor),
+                PropertyFactory.circleStrokeWidth(PHONE_DOT_BORDER)
+            )
+        )
+
         // El marcador se añade al final para que quede encima de los círculos.
         style.addImage(PIN_IMAGE_ID, pinBitmap)
         val markerSource = GeoJsonSource(MARKER_SOURCE_ID)
@@ -169,13 +200,24 @@ internal class MapContentRenderer(
         this.circlesFillLayer = circlesFillLayer
         this.circlesLineLayer = circlesLineLayer
         this.pickerSource = pickerSource
+        this.phoneSource = phoneSource
         this.markerSource = markerSource
         render()
     }
 
     /** Lo que debe verse ahora. Se puede llamar antes de que el mapa esté listo. */
-    fun show(marker: GeoPoint?, circles: List<MapCircle>, picker: MapCenterPicker?) {
-        if (marker == this.marker && circles == this.circles && picker == this.picker) return
+    fun show(
+        marker: GeoPoint?,
+        circles: List<MapCircle>,
+        picker: MapCenterPicker?,
+        phone: GeoPoint? = null
+    ) {
+        if (marker == this.marker && circles == this.circles && picker == this.picker &&
+            phone == this.phone
+        ) {
+            return
+        }
+        this.phone = phone
         this.marker = marker
         this.circles = circles
         this.picker = picker
@@ -192,6 +234,50 @@ internal class MapContentRenderer(
         )
     }
 
+    /**
+     * El usuario pidió ver al estuche y a sí mismo a la vez: la cámara ajusta el zoom para que
+     * quepan los dos puntos. Sin posición del teléfono equivale a centrar en el estuche.
+     */
+    fun fitBoth() {
+        val phone = phone
+        val marker = marker
+        if (phone == null || marker == null) {
+            recenter()
+            return
+        }
+        val map = map ?: return
+        followMarker = false
+        try {
+            val bounds = LatLngBounds.Builder()
+                .include(LatLng(marker.latitude, marker.longitude))
+                .include(LatLng(phone.latitude, phone.longitude))
+                .build()
+            map.animateCamera(
+                CameraUpdateFactory.newLatLngBounds(bounds, fitPaddingPx * FIT_BOTH_PADDING_FACTOR)
+            )
+        } catch (e: RuntimeException) {
+            // Mapa aún sin tamaño o puntos idénticos: se centra en el estuche.
+            recenter()
+        }
+    }
+
+    /** La persona tocó el nombre de una zona: la cámara la encuadra entera, con su radio real. */
+    fun fitZone(zone: MapCircle) {
+        val map = map ?: return
+        followMarker = false
+        val latDelta = zone.radiusMeters / METERS_PER_DEGREE
+        val lngDelta = latDelta / kotlin.math.cos(Math.toRadians(zone.latitude)).coerceAtLeast(MIN_COS_LATITUDE)
+        try {
+            val bounds = LatLngBounds.Builder()
+                .include(LatLng(zone.latitude - latDelta, zone.longitude - lngDelta))
+                .include(LatLng(zone.latitude + latDelta, zone.longitude + lngDelta))
+                .build()
+            map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, fitPaddingPx))
+        } catch (e: RuntimeException) {
+            // Mapa aún sin tamaño: se deja la cámara como está.
+        }
+    }
+
     /** El mapa se va a destruir: tocar sus fuentes después provocaría un crash nativo. */
     fun detach() {
         detached = true
@@ -201,6 +287,7 @@ internal class MapContentRenderer(
         circlesFillLayer = null
         circlesLineLayer = null
         pickerSource = null
+        phoneSource = null
     }
 
     private fun render() {
@@ -216,6 +303,14 @@ internal class MapContentRenderer(
             FeatureCollection.fromFeatures(
                 listOfNotNull(
                     marker?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) }
+                )
+            )
+        )
+
+        phoneSource?.setGeoJson(
+            FeatureCollection.fromFeatures(
+                listOfNotNull(
+                    phone?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) }
                 )
             )
         )
@@ -264,6 +359,15 @@ internal class MapContentRenderer(
      * círculo quepa entero cuando el usuario cambia el radio.
      */
     private fun placePickerCamera(map: MapLibreMap, picker: MapCenterPicker) {
+        val focus = picker.focus
+        if (focus != null && picker.focusRequest != handledFocusRequest) {
+            handledFocusRequest = picker.focusRequest
+            cameraPlaced = true
+            centerChosen = true
+            fittedRadiusMeters = picker.radiusMeters
+            map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(focus.latitude, focus.longitude), FOCUS_ZOOM))
+            return
+        }
         val start = picker.start
         if (!cameraPlaced && !centerChosen && start != null) {
             map.moveCamera(
@@ -327,6 +431,18 @@ internal class MapContentRenderer(
         private const val MARKER_SOURCE_ID = "medicase-marker"
         private const val MARKER_LAYER_ID = "medicase-marker-layer"
         private const val PIN_IMAGE_ID = "medicase-pin"
+        private const val PHONE_SOURCE_ID = "medicase-phone"
+        private const val PHONE_HALO_LAYER_ID = "medicase-phone-halo"
+        private const val PHONE_DOT_LAYER_ID = "medicase-phone-dot"
+
+        // Punto del teléfono: radios y grosor en píxeles de pantalla.
+        private const val PHONE_DOT_RADIUS = 8f
+        private const val PHONE_HALO_RADIUS = 20f
+        private const val PHONE_HALO_OPACITY = 0.25f
+        private const val PHONE_DOT_BORDER = 3f
+
+        /** Más aire al ajustar a ambos puntos: los dos deben quedar lejos del borde. */
+        private const val FIT_BOTH_PADDING_FACTOR = 3
 
         private const val CIRCLE_FILL_OPACITY = 0.15f
         private const val MUTED_CIRCLE_FILL_OPACITY = 0.08f
@@ -339,6 +455,9 @@ internal class MapContentRenderer(
 
         /** Nivel de calle: se distinguen las manzanas alrededor del estuche. */
         private const val INITIAL_ZOOM = 15.0
+        private const val FOCUS_ZOOM = 16.0
+        private const val METERS_PER_DEGREE = 111_320.0
+        private const val MIN_COS_LATITUDE = 0.01
 
         /**
          * Compone la imagen del marcador como en el diseño: pin del color de

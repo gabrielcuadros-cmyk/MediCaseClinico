@@ -10,11 +10,15 @@ import com.example.medicaseclinico.MediCaseApplication
 import com.example.medicaseclinico.domain.model.CaseGpsReading
 import com.example.medicaseclinico.domain.model.CaseLocation
 import com.example.medicaseclinico.domain.model.CaseLocationState
+import com.example.medicaseclinico.domain.model.CaseLocationSnapshot
 import com.example.medicaseclinico.domain.model.Geofence
+import com.example.medicaseclinico.domain.model.PhoneLocationState
 import com.example.medicaseclinico.domain.model.RelativeTime
 import com.example.medicaseclinico.domain.repository.CaseDeviceRepository
 import com.example.medicaseclinico.domain.repository.CaseLocationRepository
 import com.example.medicaseclinico.domain.repository.GeofenceRepository
+import com.example.medicaseclinico.domain.repository.PhoneLocationRepository
+import com.example.medicaseclinico.domain.usecase.CalculatePhoneCaseDistanceUseCase
 import com.example.medicaseclinico.domain.usecase.LocateCaseInGeofencesUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -37,7 +41,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * Une lo que el estuche dice ahora (BLE) con lo que quedó guardado (Room):
  * con posición en vivo se muestra esa; sin ella (sin señal GPS, sin enlace o
  * estuche sin GPS) se muestra la última conocida con su hora, y si tampoco
- * existe, el estado vacío. Nunca se usa la ubicación del teléfono.
+ * existe, el estado vacío. La ubicación del teléfono es un dato aparte (dónde está
+ * la persona) y nunca sustituye a la del estuche.
  *
  * @param clock se inyecta para que los tests fijen la hora del tiempo relativo.
  * @param tickIntervalMs cada cuánto se recalcula "Hace X min" aunque no
@@ -48,11 +53,15 @@ class MapViewModel(
     private val caseLocationRepository: CaseLocationRepository,
     private val geofenceRepository: GeofenceRepository,
     private val locateCaseInGeofences: LocateCaseInGeofencesUseCase,
+    private val phoneLocationRepository: PhoneLocationRepository,
+    private val calculatePhoneDistance: CalculatePhoneCaseDistanceUseCase =
+        CalculatePhoneCaseDistanceUseCase(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val tickIntervalMs: Long = DEFAULT_TICK_INTERVAL_MS
 ) : ViewModel() {
 
     private val retryTrigger = MutableStateFlow(0)
+    private val phoneLocationTrigger = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<MapUiState> =
@@ -69,14 +78,36 @@ class MapViewModel(
         retryTrigger.update { it + 1 }
     }
 
+    /**
+     * La pantalla avisa que la persona respondió al permiso de ubicación (o que
+     * volvió de los ajustes): se vuelve a pedir la posición del teléfono desde cero.
+     */
+    fun onPhoneLocationSettingsChanged() {
+        phoneLocationTrigger.update { it + 1 }
+    }
+
+    /**
+     * Un fallo del sistema de ubicación no tumba el mapa: la posición del estuche
+     * sigue viéndose y la tarjeta del teléfono explica que no hay ubicación.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observePhone(): Flow<PhoneLocationState> =
+        phoneLocationTrigger.flatMapLatest {
+            phoneLocationRepository.observe().catch { throwable ->
+                if (throwable is CancellationException) throw throwable
+                emit(PhoneLocationState.ProviderDisabled)
+            }
+        }
+
     private fun observeMap(): Flow<MapUiState> =
         combine(
             caseDeviceRepository.caseLocation,
             caseLocationRepository.observeLastKnownLocation(),
             geofenceRepository.observeGeofences(),
-            currentTime()
-        ) { liveState, lastKnown, geofences, now ->
-            buildUiState(liveState, lastKnown, geofences, now)
+            currentTime(),
+            observePhone()
+        ) { liveState, lastKnown, geofences, now, phoneState ->
+            buildUiState(liveState, lastKnown, geofences, now, phoneState)
         }
             .onStart { emit(MapUiState.Loading) }
             .catch { throwable ->
@@ -95,7 +126,8 @@ class MapViewModel(
         liveState: CaseLocationState,
         lastKnown: CaseLocation?,
         geofences: List<Geofence>,
-        now: Long
+        now: Long,
+        phoneState: PhoneLocationState
     ): MapUiState {
         val liveStatus = liveState.toLiveStatus()
         val liveFix = (liveState as? CaseLocationState.Reported)?.reading as? CaseGpsReading.Fix
@@ -123,6 +155,14 @@ class MapViewModel(
             updatedAt = updatedAt,
             elapsed = RelativeTime.between(timestamp = updatedAt, now = now),
             liveStatus = liveStatus,
+            phone = phoneState.toMapPhoneState(
+                caseLocation = CaseLocationSnapshot(
+                    latitude = latitude,
+                    longitude = longitude,
+                    timestamp = updatedAt,
+                    isLive = liveStatus == CaseLiveStatus.LIVE
+                )
+            ),
             geofences = locateCaseInGeofences(geofences, latitude, longitude).map { presence ->
                 MapGeofence(
                     id = presence.geofence.id,
@@ -135,6 +175,25 @@ class MapViewModel(
             }
         )
     }
+
+    private fun PhoneLocationState.toMapPhoneState(caseLocation: CaseLocationSnapshot): MapPhoneState =
+        when (this) {
+            PhoneLocationState.PermissionMissing -> MapPhoneState.PermissionMissing
+            PhoneLocationState.ProviderDisabled -> MapPhoneState.ProviderDisabled
+            PhoneLocationState.Searching -> MapPhoneState.Searching
+            is PhoneLocationState.Available -> {
+                val distance = calculatePhoneDistance(phone = location, case = caseLocation)
+                if (distance == null) {
+                    MapPhoneState.Searching
+                } else {
+                    MapPhoneState.Located(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        distance = distance
+                    )
+                }
+            }
+        }
 
     private fun CaseLocationState.toLiveStatus(): CaseLiveStatus = when (this) {
         CaseLocationState.Unavailable -> CaseLiveStatus.NO_LINK
@@ -158,7 +217,8 @@ class MapViewModel(
                     caseDeviceRepository = application.container.caseDeviceRepository,
                     caseLocationRepository = application.container.caseLocationRepository,
                     geofenceRepository = application.container.geofenceRepository,
-                    locateCaseInGeofences = LocateCaseInGeofencesUseCase()
+                    locateCaseInGeofences = LocateCaseInGeofencesUseCase(),
+                    phoneLocationRepository = application.container.phoneLocationRepository
                 )
             }
         }

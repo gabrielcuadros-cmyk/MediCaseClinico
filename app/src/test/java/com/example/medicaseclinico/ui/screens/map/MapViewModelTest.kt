@@ -4,11 +4,15 @@ import com.example.medicaseclinico.domain.model.CaseGpsReading
 import com.example.medicaseclinico.domain.model.CaseLocation
 import com.example.medicaseclinico.domain.model.CaseLocationState
 import com.example.medicaseclinico.domain.model.Geofence
+import com.example.medicaseclinico.domain.model.PhoneLocation
+import com.example.medicaseclinico.domain.model.PhoneLocationState
+import com.example.medicaseclinico.domain.model.Proximity
 import com.example.medicaseclinico.domain.model.RelativeTime
 import com.example.medicaseclinico.domain.usecase.LocateCaseInGeofencesUseCase
 import com.example.medicaseclinico.testing.FakeCaseDeviceRepository
 import com.example.medicaseclinico.testing.FakeCaseLocationRepository
 import com.example.medicaseclinico.testing.FakeGeofenceRepository
+import com.example.medicaseclinico.testing.FakePhoneLocationRepository
 import com.example.medicaseclinico.testing.MainDispatcherRule
 import com.example.medicaseclinico.testing.keepObserved
 import kotlinx.coroutines.test.TestScope
@@ -30,6 +34,7 @@ class MapViewModelTest {
     private val device = FakeCaseDeviceRepository()
     private val locations = FakeCaseLocationRepository()
     private val geofences = FakeGeofenceRepository()
+    private val phone = FakePhoneLocationRepository()
 
     private val saved = CaseLocation(
         latitude = PLAZA_LATITUDE,
@@ -48,6 +53,7 @@ class MapViewModelTest {
             caseLocationRepository = locations,
             geofenceRepository = geofences,
             locateCaseInGeofences = LocateCaseInGeofencesUseCase(),
+            phoneLocationRepository = phone,
             clock = { now }
         )
         keepObserved(viewModel.uiState)
@@ -156,6 +162,88 @@ class MapViewModelTest {
         viewModel.retry()
 
         assertEquals(saved.latitude, viewModel.success().latitude, 0.0)
+    }
+
+    private fun phoneAt(latitude: Double, longitude: Double, accuracy: Float? = null) =
+        PhoneLocationState.Available(
+            PhoneLocation(latitude = latitude, longitude = longitude, accuracyMeters = accuracy, timestamp = now)
+        )
+
+    @Test
+    fun `sin permiso la tarjeta del telefono ofrece activarlo y el estuche se sigue viendo`() = runTest {
+        device.caseLocation.value = liveFix(PLAZA_LATITUDE, PLAZA_LONGITUDE)
+
+        val state = viewModel().success()
+
+        assertEquals(MapPhoneState.PermissionMissing, state.phone)
+        assertEquals(PLAZA_LATITUDE, state.latitude, 0.0)
+    }
+
+    @Test
+    fun `la ubicacion apagada y la busqueda se pasan a la pantalla`() = runTest {
+        device.caseLocation.value = liveFix(PLAZA_LATITUDE, PLAZA_LONGITUDE)
+        val viewModel = viewModel()
+
+        phone.state.value = PhoneLocationState.ProviderDisabled
+        assertEquals(MapPhoneState.ProviderDisabled, viewModel.success().phone)
+
+        phone.state.value = PhoneLocationState.Searching
+        assertEquals(MapPhoneState.Searching, viewModel.success().phone)
+    }
+
+    @Test
+    fun `con la posicion del telefono se calcula la distancia al estuche`() = runTest {
+        device.caseLocation.value = liveFix(PLAZA_LATITUDE, PLAZA_LONGITUDE)
+        // 0,001 grados de latitud son unos 111 m.
+        phone.state.value = phoneAt(PLAZA_LATITUDE - 0.001, PLAZA_LONGITUDE)
+
+        val located = viewModel().success().phone as MapPhoneState.Located
+
+        assertEquals(PLAZA_LATITUDE - 0.001, located.latitude, 0.0)
+        assertEquals(Proximity.NEARBY, located.distance.proximity)
+        assertTrue(located.distance.meters in 100.0..125.0)
+    }
+
+    @Test
+    fun `la posicion del telefono nunca cambia la del estuche`() = runTest {
+        locations.lastKnown.value = saved
+        phone.state.value = phoneAt(FAR_LATITUDE, FAR_LONGITUDE)
+
+        val state = viewModel().success()
+
+        assertEquals(saved.latitude, state.latitude, 0.0)
+        assertEquals(saved.longitude, state.longitude, 0.0)
+    }
+
+    @Test
+    fun `sin posicion del estuche el telefono no se usa en su lugar`() = runTest {
+        phone.state.value = phoneAt(FAR_LATITUDE, FAR_LONGITUDE)
+
+        assertEquals(MapUiState.Empty(CaseLiveStatus.NO_LINK), viewModel().uiState.value)
+    }
+
+    @Test
+    fun `al responder al permiso se vuelve a pedir la posicion del telefono`() = runTest {
+        device.caseLocation.value = liveFix(PLAZA_LATITUDE, PLAZA_LONGITUDE)
+        val viewModel = viewModel()
+        val callsBefore = phone.observeCalls
+
+        phone.state.value = phoneAt(PLAZA_LATITUDE, PLAZA_LONGITUDE)
+        viewModel.onPhoneLocationSettingsChanged()
+
+        assertEquals(callsBefore + 1, phone.observeCalls)
+        assertEquals(Proximity.WITH_YOU, (viewModel.success().phone as MapPhoneState.Located).distance.proximity)
+    }
+
+    @Test
+    fun `un fallo del sistema de ubicacion no tumba el mapa`() = runTest {
+        device.caseLocation.value = liveFix(PLAZA_LATITUDE, PLAZA_LONGITUDE)
+        phone.failure = IllegalStateException("el servicio de ubicacion fallo")
+
+        val state = viewModel().success()
+
+        assertEquals(MapPhoneState.ProviderDisabled, state.phone)
+        assertEquals(PLAZA_LATITUDE, state.latitude, 0.0)
     }
 
     private companion object {

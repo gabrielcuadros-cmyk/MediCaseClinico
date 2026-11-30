@@ -37,7 +37,9 @@ sealed interface GeofenceConfigUiState {
         val mapStart: GeoPoint?,
         val casePosition: GeoPoint?,
         val savedZones: List<SavedZone>,
-        val message: GeofenceConfigMessage?
+        val message: GeofenceConfigMessage?,
+        val focusPoint: GeoPoint? = null,
+        val focusRequest: Int = 0
     ) : GeofenceConfigUiState
 
     /** Fallo controlado al leer las zonas o las posiciones. La pantalla ofrece reintentar. */

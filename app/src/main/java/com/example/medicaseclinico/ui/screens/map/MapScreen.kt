@@ -1,5 +1,16 @@
 package com.example.medicaseclinico.ui.screens.map
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.BottomSheetScaffold
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,13 +29,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
@@ -36,12 +50,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -61,10 +78,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.medicaseclinico.R
 import com.example.medicaseclinico.domain.geo.GeoPoint
+import com.example.medicaseclinico.domain.model.PhoneCaseDistance
+import com.example.medicaseclinico.domain.model.Proximity
 import com.example.medicaseclinico.domain.model.RelativeTime
 import com.example.medicaseclinico.domain.time.DateTimeLabels
 import com.example.medicaseclinico.ui.components.MediCaseBackButton
@@ -72,7 +94,10 @@ import com.example.medicaseclinico.ui.components.MediCaseLoadingState
 import com.example.medicaseclinico.ui.components.MediCaseMessageState
 import com.example.medicaseclinico.ui.components.map.MapCircle
 import com.example.medicaseclinico.ui.components.map.MediCaseMap
+import com.example.medicaseclinico.ui.components.openAppSettings
+import com.example.medicaseclinico.ui.components.openLocationSettings
 import com.example.medicaseclinico.ui.screens.map.components.CaseLocationCard
+import com.example.medicaseclinico.ui.screens.map.components.PhoneLocationCard
 import com.example.medicaseclinico.ui.theme.MediCaseTheme
 import kotlinx.coroutines.launch
 
@@ -80,6 +105,12 @@ private val ScreenPadding = 16.dp
 private val ButtonShape = RoundedCornerShape(12.dp)
 private val ButtonHeight = 52.dp
 private val AttributionClearance = 32.dp
+
+/** Alto de la hoja recogida: deja ver el título y las coordenadas sin tapar el mapa. */
+private val SheetPeekHeight = 132.dp
+
+/** Fracción de la pantalla que puede ocupar como máximo el panel de debajo del mapa. */
+private const val PANEL_MAX_HEIGHT_FRACTION = 0.55f
 
 /**
  * Entrada de la pestaña Mapa: conecta el ViewModel con la pantalla sin estado
@@ -98,6 +129,34 @@ fun MapRoute(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val openFailedMessage = stringResource(R.string.map_open_external_failed)
+    val permissionDeniedMessage = stringResource(R.string.map_phone_permission_denied)
+    val settingsLabel = stringResource(R.string.map_phone_settings_action)
+
+    // Al volver de los ajustes del sistema (ubicación o permisos) se vuelve a consultar el teléfono.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onPhoneLocationSettingsChanged() }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        viewModel.onPhoneLocationSettingsChanged()
+        val granted = result.values.any { it }
+        val activity = context.findActivity()
+        // Tras una negativa, si el sistema ya no deja preguntar, solo queda la ficha de ajustes de la app.
+        val canAskAgain = activity != null &&
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_FINE_LOCATION)
+        if (!granted && !canAskAgain) {
+            scope.launch {
+                val action = snackbarHostState.showSnackbar(
+                    message = permissionDeniedMessage,
+                    actionLabel = settingsLabel,
+                    withDismissAction = true
+                )
+                if (action == SnackbarResult.ActionPerformed && !openAppSettings(context)) {
+                    snackbarHostState.showSnackbar(openFailedMessage)
+                }
+            }
+        }
+    }
 
     MapScreen(
         uiState = uiState,
@@ -109,10 +168,26 @@ fun MapRoute(
                 scope.launch { snackbarHostState.showSnackbar(openFailedMessage) }
             }
         },
+        onEnablePhoneLocation = {
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        },
+        onOpenLocationSettings = {
+            if (!openLocationSettings(context)) {
+                scope.launch { snackbarHostState.showSnackbar(openFailedMessage) }
+            }
+        },
         onOpenLossMode = onOpenLossMode,
         onConfigureGeofence = onConfigureGeofence,
         modifier = modifier
     )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /**
@@ -127,6 +202,8 @@ fun MapScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenInGoogleMaps: (latitude: Double, longitude: Double) -> Unit,
+    onEnablePhoneLocation: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
     onOpenLossMode: (() -> Unit)?,
     onConfigureGeofence: (() -> Unit)?,
     modifier: Modifier = Modifier
@@ -183,6 +260,8 @@ fun MapScreen(
                     MapContent(
                         state = uiState,
                         onOpenInGoogleMaps = onOpenInGoogleMaps,
+                        onEnablePhoneLocation = onEnablePhoneLocation,
+                        onOpenLocationSettings = onOpenLocationSettings,
                         onOpenLossMode = onOpenLossMode,
                         onConfigureGeofence = onConfigureGeofence
                     )
@@ -241,33 +320,50 @@ private fun EmptyContent(
 }
 
 /**
- * El mapa ocupa el alto que sobra y lo de abajo no se desplaza: un mapa dentro
- * de una lista con scroll se pelea con ella por el gesto de arrastrar.
+ * El mapa ocupa toda la pantalla y el panel de datos es una hoja inferior que se arrastra:
+ * hacia abajo se recoge y deja el mapa grande para leerlo bien, hacia arriba vuelve a mostrar
+ * coordenadas, teléfono y botones. Así el mapa no compite con una lista por el gesto de arrastrar.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MapContent(
     state: MapUiState.Success,
     onOpenInGoogleMaps: (latitude: Double, longitude: Double) -> Unit,
+    onEnablePhoneLocation: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
     onOpenLossMode: (() -> Unit)?,
     onConfigureGeofence: (() -> Unit)?
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        CaseMapArea(
-            state = state,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+    val sheetState = rememberBottomSheetScaffoldState(
+        bottomSheetState = rememberStandardBottomSheetState(
+            initialValue = SheetValue.PartiallyExpanded,
+            skipHiddenState = true
         )
-        Column(
-            modifier = Modifier.padding(ScreenPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    )
+    BottomSheetScaffold(
+        scaffoldState = sheetState,
+        sheetPeekHeight = SheetPeekHeight,
+        containerColor = Color.Transparent,
+        sheetContainerColor = MaterialTheme.colorScheme.surface,
+        sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        sheetContent = {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = ScreenPadding)
+                    .padding(bottom = ScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             CaseLocationCard(
                 latitude = state.latitude,
                 longitude = state.longitude,
                 elapsed = state.elapsed,
                 nearestGeofence = state.nearestGeofence,
                 onAdjustGeofence = onConfigureGeofence
+            )
+            PhoneLocationCard(
+                state = state.phone,
+                onEnable = onEnablePhoneLocation,
+                onOpenLocationSettings = onOpenLocationSettings
             )
             OutlinedButton(
                 onClick = { onOpenInGoogleMaps(state.latitude, state.longitude) },
@@ -318,7 +414,16 @@ private fun MapContent(
                     }
                 }
             }
+            }
         }
+    ) { sheetPadding ->
+        // El mapa llena toda la pantalla; la hoja se dibuja encima y sube o baja.
+        CaseMapArea(
+            state = state,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = sheetPadding.calculateBottomPadding())
+        )
     }
 }
 
@@ -350,9 +455,16 @@ private fun CaseMapArea(
 ) {
     // Estado solo visual: cuántas veces se pidió centrar el mapa en el estuche.
     var recenterRequests by remember { mutableIntStateOf(0) }
+    var fitBothRequests by remember { mutableIntStateOf(0) }
+    var zoneFocusRequests by remember { mutableIntStateOf(0) }
+    var zoneFocus by remember { mutableStateOf<MapCircle?>(null) }
 
     val marker = remember(state.latitude, state.longitude) {
         GeoPoint(latitude = state.latitude, longitude = state.longitude)
+    }
+    val located = state.phone as? MapPhoneState.Located
+    val phoneMarker = remember(located?.latitude, located?.longitude) {
+        located?.let { GeoPoint(latitude = it.latitude, longitude = it.longitude) }
     }
     val circles = remember(state.geofences) {
         state.geofences.map {
@@ -364,16 +476,26 @@ private fun CaseMapArea(
         MediCaseMap(
             modifier = Modifier.fillMaxSize(),
             marker = marker,
+            phoneMarker = phoneMarker,
             circles = circles,
-            recenterRequests = recenterRequests
+            recenterRequests = recenterRequests,
+            fitBothRequests = fitBothRequests,
+            zoneFocus = zoneFocus,
+            zoneFocusRequests = zoneFocusRequests
         )
 
-        RecenterButton(
-            onClick = { recenterRequests++ },
+        Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(12.dp)
-        )
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            RecenterButton(onClick = { recenterRequests++ })
+            // Solo con la posición del teléfono hay dos puntos que encuadrar.
+            if (located != null) {
+                FitBothButton(onClick = { fitBothRequests++ })
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -386,7 +508,13 @@ private fun CaseMapArea(
                 NotLiveBanner(liveStatus = state.liveStatus)
             }
             state.nearestGeofence?.takeIf { it.isInside }?.let { geofence ->
-                ZoneChip(name = geofence.name)
+                ZoneChip(
+                    name = geofence.name,
+                    onClick = {
+                        zoneFocus = MapCircle(geofence.latitude, geofence.longitude, geofence.radiusMeters)
+                        zoneFocusRequests++
+                    }
+                )
             }
         }
 
@@ -426,10 +554,37 @@ private fun RecenterButton(
     }
 }
 
+@Composable
+private fun FitBothButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .size(40.dp)
+            .semantics { role = Role.Button },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MediCaseTheme.statusColors.safe,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Outlined.MyLocation,
+                contentDescription = stringResource(R.string.map_phone_fit_both),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
 /** Etiqueta blanca del diseño con el nombre del lugar; aquí, la zona en la que está el estuche. */
 @Composable
-private fun ZoneChip(name: String) {
+private fun ZoneChip(name: String, onClick: () -> Unit) {
+    // Tocar la etiqueta encuadra la zona en el mapa.
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -561,6 +716,8 @@ private fun MapScreenPreview(uiState: MapUiState) {
                 onBack = {},
                 onRetry = {},
                 onOpenInGoogleMaps = { _, _ -> },
+                onEnablePhoneLocation = {},
+                onOpenLocationSettings = {},
                 onOpenLossMode = {},
                 onConfigureGeofence = {}
             )
@@ -587,6 +744,11 @@ private fun MapScreenLivePreview() {
                     radiusMeters = 500.0,
                     isInside = true
                 )
+            ),
+            phone = MapPhoneState.Located(
+                latitude = 40.4180,
+                longitude = -3.7050,
+                distance = PhoneCaseDistance(meters = 180.0, proximity = Proximity.NEARBY)
             )
         )
     )
@@ -602,7 +764,8 @@ private fun MapScreenLastKnownPreview() {
             updatedAt = 1_760_000_000_000L,
             elapsed = RelativeTime.Hours(3),
             liveStatus = CaseLiveStatus.NO_GPS_SIGNAL,
-            geofences = emptyList()
+            geofences = emptyList(),
+            phone = MapPhoneState.PermissionMissing
         )
     )
 }
