@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nombre de la marca en dos tonos: "Medi" con el color del texto y "Case" con el de la marca -->
+    <string name="logo_wordmark_medi">Medi</string>
+    <string name="logo_wordmark_case">Case</string>
+    <!-- LIVI: acción del toque en su pantalla de bienvenida -->
+    <string name="assistant_hero_wave">Saludar a LIVI</string>
+    <!-- Frase de la pantalla de bienvenida -->
+    <string name="splash_tagline">Cuidando tu insulina, estés donde estés</string>
+</resources>

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.medicaseclinico.ui.components.cascadeEntrance
 import com.example.medicaseclinico.R
 import com.example.medicaseclinico.ui.theme.MediCaseTheme
 
@@ -66,7 +67,7 @@ fun AuthTextField(
     // Estado solo visual: no sobrevive a propósito más allá de la pantalla.
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.cascadeEntrance(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,

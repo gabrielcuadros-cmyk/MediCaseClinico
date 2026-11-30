@@ -1,5 +1,10 @@
 package com.example.medicaseclinico.ui.screens.auth.components
 
+import com.example.medicaseclinico.ui.components.cascadeEntrance
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,12 +44,24 @@ fun AuthPrimaryButton(
         enabled = !isLoading,
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
         ),
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
+            .cascadeEntrance()
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            // Degradado de la marca: del carmesí al carmesí profundo.
+            .background(
+                brush = Brush.horizontalGradient(
+                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                ),
+                shape = ButtonShape,
+                alpha = if (isLoading) 0.7f else 1f
+            )
     ) {
         if (isLoading) {
             CircularProgressIndicator(
