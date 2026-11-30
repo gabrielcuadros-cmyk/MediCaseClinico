@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.alerts.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +46,7 @@ import com.example.medicaseclinico.ui.components.relativeTimeLabel
 import com.example.medicaseclinico.ui.screens.alerts.AlertItem
 import com.example.medicaseclinico.ui.theme.MediCaseTheme
 
-private val CardShape = RoundedCornerShape(14.dp)
+private val CardShape = FuturisticCardShape
 private val SideBarWidth = 4.dp
 private val IconBoxSize = 28.dp
 

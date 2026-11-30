@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.users.permissions
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -71,7 +72,7 @@ import com.example.medicaseclinico.ui.screens.users.components.RoleChip
 import com.example.medicaseclinico.ui.theme.MediCaseTheme
 
 private val ScreenPadding = 16.dp
-private val CardShape = RoundedCornerShape(14.dp)
+private val CardShape = FuturisticCardShape
 private val ButtonShape = RoundedCornerShape(12.dp)
 
 /**

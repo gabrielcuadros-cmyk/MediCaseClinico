@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.notifications
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -288,7 +289,7 @@ private fun SectionHeader(@StringRes textRes: Int) {
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = FuturisticCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -456,7 +457,7 @@ private fun QuietHourPickerDialog(
 @Composable
 private fun BlockedNotificationsBanner(onEnable: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = FuturisticCardShape,
         color = MaterialTheme.colorScheme.errorContainer,
         modifier = Modifier.fillMaxWidth()
     ) {

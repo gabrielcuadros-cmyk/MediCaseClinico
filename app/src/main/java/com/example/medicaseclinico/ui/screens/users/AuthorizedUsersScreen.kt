@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.users
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -75,7 +76,7 @@ import kotlinx.coroutines.launch
 
 private val ScreenPadding = 16.dp
 private val CardSpacing = 12.dp
-private val CardShape = RoundedCornerShape(14.dp)
+private val CardShape = FuturisticCardShape
 private val ButtonShape = RoundedCornerShape(12.dp)
 
 /**

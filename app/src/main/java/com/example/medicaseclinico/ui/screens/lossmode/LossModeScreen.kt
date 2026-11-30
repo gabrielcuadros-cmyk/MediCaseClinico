@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.lossmode
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -83,7 +84,7 @@ import com.example.medicaseclinico.ui.theme.MediCaseTheme
 import kotlinx.coroutines.launch
 
 private val ScreenPadding = 16.dp
-private val CardShape = RoundedCornerShape(14.dp)
+private val CardShape = FuturisticCardShape
 private val ButtonShape = RoundedCornerShape(12.dp)
 private val ButtonHeight = 52.dp
 private const val TEXT_MIME_TYPE = "text/plain"
