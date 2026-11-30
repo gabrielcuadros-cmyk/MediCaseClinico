@@ -8,17 +8,17 @@ import androidx.glance.material3.ColorProviders
 import com.example.medicaseclinico.domain.model.TemperatureStatus
 import com.example.medicaseclinico.ui.theme.AlertRed
 import com.example.medicaseclinico.ui.theme.AlertRedContainer
-import com.example.medicaseclinico.ui.theme.AlertRedDarkContainer
+import com.example.medicaseclinico.ui.theme.AlertRedNightContainer
 import com.example.medicaseclinico.ui.theme.AlertRedLight
 import com.example.medicaseclinico.ui.theme.MediCaseDarkColors
 import com.example.medicaseclinico.ui.theme.MediCaseLightColors
 import com.example.medicaseclinico.ui.theme.SafeGreen
 import com.example.medicaseclinico.ui.theme.SafeGreenContainer
-import com.example.medicaseclinico.ui.theme.SafeGreenDarkContainer
+import com.example.medicaseclinico.ui.theme.SafeGreenNightContainer
 import com.example.medicaseclinico.ui.theme.SafeGreenLight
 import com.example.medicaseclinico.ui.theme.WarningAmber
 import com.example.medicaseclinico.ui.theme.WarningAmberContainer
-import com.example.medicaseclinico.ui.theme.WarningAmberDarkContainer
+import com.example.medicaseclinico.ui.theme.WarningAmberNightContainer
 import com.example.medicaseclinico.ui.theme.WarningAmberLight
 import androidx.glance.unit.ColorProvider as GlanceColor
 
@@ -62,10 +62,10 @@ internal object WidgetStatusColors {
 
     fun container(status: TemperatureStatus): GlanceColor = when (status) {
         TemperatureStatus.SAFE ->
-            ColorProvider(day = SafeGreenContainer, night = SafeGreenDarkContainer)
+            ColorProvider(day = SafeGreenContainer, night = SafeGreenNightContainer)
         TemperatureStatus.WARNING ->
-            ColorProvider(day = WarningAmberContainer, night = WarningAmberDarkContainer)
+            ColorProvider(day = WarningAmberContainer, night = WarningAmberNightContainer)
         TemperatureStatus.CRITICAL ->
-            ColorProvider(day = AlertRedContainer, night = AlertRedDarkContainer)
+            ColorProvider(day = AlertRedContainer, night = AlertRedNightContainer)
     }
 }

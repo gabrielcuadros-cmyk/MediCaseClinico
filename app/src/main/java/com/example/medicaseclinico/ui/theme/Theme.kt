@@ -1,5 +1,7 @@
 package com.example.medicaseclinico.ui.theme
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -25,25 +27,26 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 // ============================================================
 /** Internos (no privados) porque el widget de inicio los usa en Android 11 o anterior. */
 internal val MediCaseLightColors = lightColorScheme(
-    primary = ElectricBlue,
+    primary = Crimson,
     onPrimary = PureWhite,
-    primaryContainer = ElectricBlueContainer,
-    onPrimaryContainer = ElectricBlueDark,
-    secondary = ElectricBlueDark,
+    primaryContainer = CrimsonContainer,
+    onPrimaryContainer = CrimsonDark,
+    secondary = CrimsonDark,
     onSecondary = PureWhite,
-    background = ClinicBackground,
-    onBackground = TextPrimary,
+    // El fondo es transparente: lo dibuja el degradado animado de MediCaseApp (ver FuturisticBackdrop).
+    background = Color.Transparent,
+    onBackground = InkPrimary,
     surface = PureWhite,
-    onSurface = TextPrimary,
-    surfaceVariant = ClinicBackground,
-    onSurfaceVariant = TextSecondary,
+    onSurface = InkPrimary,
+    surfaceVariant = RoseSurfaceHigh,
+    onSurfaceVariant = InkSecondary,
     surfaceContainerLowest = PureWhite,
     surfaceContainerLow = PureWhite,
     surfaceContainer = PureWhite,
-    surfaceContainerHigh = SurfacePressed,
+    surfaceContainerHigh = RoseSurfaceHigh,
     surfaceContainerHighest = PureWhite,
-    outline = SurfaceBorder,
-    outlineVariant = SurfaceBorder,
+    outline = RoseBorder,
+    outlineVariant = RoseBorder,
     error = AlertRed,
     onError = PureWhite,
     errorContainer = AlertRedContainer,
@@ -51,28 +54,28 @@ internal val MediCaseLightColors = lightColorScheme(
 )
 
 internal val MediCaseDarkColors = darkColorScheme(
-    primary = ElectricBlueLight,
-    onPrimary = DarkBackground,
-    primaryContainer = ElectricBlueDarkContainer,
-    onPrimaryContainer = ElectricBlueLight,
-    secondary = ElectricBlueLight,
-    onSecondary = DarkBackground,
-    background = DarkBackground,
-    onBackground = TextPrimaryDark,
-    surface = DarkSurface,
-    onSurface = TextPrimaryDark,
-    surfaceVariant = DarkSurfaceHigh,
-    onSurfaceVariant = TextSecondaryDark,
-    surfaceContainerLowest = DarkSurface,
-    surfaceContainerLow = DarkSurface,
-    surfaceContainer = DarkSurface,
-    surfaceContainerHigh = DarkSurfaceHigh,
-    surfaceContainerHighest = DarkSurface,
-    outline = DarkBorder,
-    outlineVariant = DarkBorder,
+    primary = CrimsonLight,
+    onPrimary = NightBackground,
+    primaryContainer = CrimsonNightContainer,
+    onPrimaryContainer = CrimsonContainer,
+    secondary = CrimsonLight,
+    onSecondary = NightBackground,
+    background = Color.Transparent,
+    onBackground = InkPrimaryNight,
+    surface = NightSurface,
+    onSurface = InkPrimaryNight,
+    surfaceVariant = NightSurfaceHigh,
+    onSurfaceVariant = InkSecondaryNight,
+    surfaceContainerLowest = NightSurface,
+    surfaceContainerLow = NightSurface,
+    surfaceContainer = NightSurface,
+    surfaceContainerHigh = NightSurfaceHigh,
+    surfaceContainerHighest = NightSurface,
+    outline = NightBorder,
+    outlineVariant = NightBorder,
     error = AlertRedLight,
-    onError = DarkBackground,
-    errorContainer = AlertRedDarkContainer,
+    onError = NightBackground,
+    errorContainer = AlertRedNightContainer,
     onErrorContainer = AlertRedLight
 )
 
@@ -100,11 +103,11 @@ private val LightStatusColors = MediCaseStatusColors(
 
 private val DarkStatusColors = MediCaseStatusColors(
     safe = SafeGreenLight,
-    safeContainer = SafeGreenDarkContainer,
+    safeContainer = SafeGreenNightContainer,
     warning = WarningAmberLight,
-    warningContainer = WarningAmberDarkContainer,
+    warningContainer = WarningAmberNightContainer,
     critical = AlertRedLight,
-    criticalContainer = AlertRedDarkContainer
+    criticalContainer = AlertRedNightContainer
 )
 
 private val LocalMediCaseStatusColors = staticCompositionLocalOf { LightStatusColors }
@@ -144,6 +147,7 @@ fun MediCaseAppearanceTheme(
     content: @Composable () -> Unit
 ) {
     val mode by viewModel.mode.collectAsStateWithLifecycle()
+    val textSize by viewModel.textSize.collectAsStateWithLifecycle()
     val darkTheme = mode.isDark(systemIsDark = isSystemInDarkTheme())
 
     val view = LocalView.current
@@ -157,7 +161,13 @@ fun MediCaseAppearanceTheme(
         }
     }
 
-    MediCaseTheme(darkTheme = darkTheme, content = content)
+    // La escala se suma a la del teléfono: quien ya usa letra grande en el sistema no la pierde.
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * textSize.scale)
+    ) {
+        MediCaseTheme(darkTheme = darkTheme, content = content)
+    }
 }
 
 /** La Activity que hay detrás de un contexto, que puede venir envuelto. */
