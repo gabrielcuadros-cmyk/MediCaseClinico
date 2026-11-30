@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.dashboard.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
@@ -58,7 +58,7 @@ fun LossModeBanner(
                 role = Role.Button
                 onClick(label = openLabel, action = null)
             },
-        shape = RoundedCornerShape(14.dp),
+        shape = FuturisticCardShape,
         color = MediCaseTheme.statusColors.criticalContainer,
         border = BorderStroke(1.dp, critical)
     ) {

@@ -1,5 +1,14 @@
 package com.example.medicaseclinico.ui.screens.dashboard.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.LocationOn
@@ -35,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.medicaseclinico.R
+import com.example.medicaseclinico.ui.components.GlowIcon
+import com.example.medicaseclinico.ui.components.cascadeEntrance
 import com.example.medicaseclinico.domain.model.RelativeTime
 import com.example.medicaseclinico.ui.components.relativeTimeLabel
 import com.example.medicaseclinico.ui.screens.dashboard.DashboardSection
@@ -164,12 +174,27 @@ private fun QuickCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Al tocarla se achica un poco y vuelve con rebote.
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "quickCardPress"
+    )
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         // Un solo botón para los lectores de pantalla, con sus tres textos.
-        modifier = modifier.semantics(mergeDescendants = true) { role = Role.Button },
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier
+            .cascadeEntrance()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .semantics(mergeDescendants = true) { role = Role.Button },
+        shape = FuturisticCardShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -181,12 +206,7 @@ private fun QuickCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
+                GlowIcon(icon = icon, size = 34.dp)
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(

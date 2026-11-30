@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.dashboard.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.medicaseclinico.R
+import com.example.medicaseclinico.ui.components.cascadeEntrance
 import com.example.medicaseclinico.domain.model.CaseTransport
 import com.example.medicaseclinico.domain.model.DeviceIssue
 import com.example.medicaseclinico.ui.theme.MediCaseStatusColors
@@ -59,9 +61,10 @@ fun DeviceIssueBanner(
 
     Surface(
         modifier = modifier
+            .cascadeEntrance()
             .fillMaxWidth()
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        shape = RoundedCornerShape(14.dp),
+        shape = FuturisticCardShape,
         color = style.containerColor,
         border = BorderStroke(1.dp, style.accentColor.copy(alpha = 0.4f))
     ) {

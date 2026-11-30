@@ -1,6 +1,10 @@
 package com.example.medicaseclinico.ui.screens.dashboard.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
+import com.example.medicaseclinico.ui.components.GlowIcon
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -19,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.medicaseclinico.R
+import com.example.medicaseclinico.ui.components.cascadeEntrance
 import com.example.medicaseclinico.ui.screens.dashboard.CaseLockStatus
 import com.example.medicaseclinico.ui.theme.MediCaseTheme
 
@@ -37,23 +42,28 @@ import com.example.medicaseclinico.ui.theme.MediCaseTheme
  * Sin ese dato (sin enlace, o un estuche sin servicio de control) muestra
  * "--" y explica por qué: nunca se da por cerrado un estuche que no lo ha dicho.
  */
+/** Opacidad de las tarjetas "de cristal": deja ver un poco el fondo animado. */
+private const val GLASS_ALPHA = 0.9f
+
 @Composable
 fun LockCard(
     status: CaseLockStatus,
     modifier: Modifier = Modifier
 ) {
-    val accent = when (status) {
+    val targetAccent = when (status) {
         CaseLockStatus.LOCKED -> MaterialTheme.colorScheme.primary
         // Abierto no es un fallo, pero conviene que llame la atención.
         CaseLockStatus.OPEN -> MediCaseTheme.statusColors.warning
         CaseLockStatus.UNKNOWN, CaseLockStatus.NOT_SUPPORTED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+    // El color y el texto cambian con un fundido cuando el estuche se abre o se cierra.
+    val accent by animateColorAsState(targetValue = targetAccent, label = "lockAccent")
 
     Card(
         // Un solo elemento para los lectores de pantalla: "Cierre, Cerrado, …".
-        modifier = modifier.semantics(mergeDescendants = true) { },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = modifier.cascadeEntrance().semantics(mergeDescendants = true) { },
+        shape = FuturisticCardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = GLASS_ALPHA)),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -65,24 +75,21 @@ fun LockCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(
-                    imageVector = if (status == CaseLockStatus.OPEN) {
-                        Icons.Outlined.LockOpen
-                    } else {
-                        Icons.Outlined.Lock
-                    },
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(18.dp)
+                GlowIcon(
+                    icon = if (status == CaseLockStatus.OPEN) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                    size = 36.dp,
+                    tint = accent
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(status.valueRes()),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Crossfade(targetState = status, label = "lockValue") { current ->
+                Text(
+                    text = stringResource(current.valueRes()),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(status.detailRes()),

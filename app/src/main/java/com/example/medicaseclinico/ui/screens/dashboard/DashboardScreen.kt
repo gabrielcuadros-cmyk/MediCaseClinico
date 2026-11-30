@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.medicaseclinico.R
+import com.example.medicaseclinico.ui.components.cascadeEntrance
 import com.example.medicaseclinico.data.ble.BlePermissions
 import com.example.medicaseclinico.data.notification.NotificationPermission
 import com.example.medicaseclinico.domain.model.CaseTransport
@@ -188,7 +189,11 @@ fun DashboardScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            DashboardTopBar(connectionStatus = uiState.connectionStatus, userName = userName)
+            DashboardTopBar(
+                connectionStatus = uiState.connectionStatus,
+                transport = transport,
+                userName = userName
+            )
         },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
@@ -298,6 +303,7 @@ private fun DashboardSuccessContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
+                    .cascadeEntrance()
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Lock,

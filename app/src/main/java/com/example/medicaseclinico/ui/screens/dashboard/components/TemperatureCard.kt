@@ -1,9 +1,19 @@
 package com.example.medicaseclinico.ui.screens.dashboard.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
+import com.example.medicaseclinico.ui.components.GlowIcon
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeviceThermostat
@@ -27,7 +38,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.medicaseclinico.R
+import com.example.medicaseclinico.ui.components.cascadeEntrance
 import com.example.medicaseclinico.domain.model.RelativeTime
 import com.example.medicaseclinico.domain.model.TemperatureStatus
 import com.example.medicaseclinico.ui.components.relativeTimeLabel
@@ -76,9 +93,40 @@ fun TemperatureCard(
         },
         label = "tempBorder"
     )
+    // En vivo, un destello recorre el borde de la tarjeta: se nota que los datos están llegando.
+    val shimmer by rememberInfiniteTransition(label = "tempBorderShimmer").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = SHIMMER_MS, easing = LinearEasing)),
+        label = "tempShimmer"
+    )
+    val borderBrush: Brush = if (isLiveData && !isOutdated) {
+        val travel = shimmer * SHIMMER_TRAVEL_PX
+        Brush.linearGradient(
+            colors = listOf(borderColor.copy(alpha = 0.25f), borderColor, borderColor.copy(alpha = 0.25f)),
+            start = Offset(travel - SHIMMER_TRAVEL_PX / 2f, 0f),
+            end = Offset(travel, SHIMMER_TRAVEL_PX / 3f),
+            tileMode = TileMode.Mirror
+        )
+    } else {
+        SolidColor(borderColor)
+    }
     val borderWidth by animateDpAsState(
         targetValue = if (status == TemperatureStatus.CRITICAL && !isOutdated) 2.dp else 1.dp,
         label = "tempBorderWidth"
+    )
+
+    // Un tinte suave del color del estado en la parte de arriba de la tarjeta: se nota de un
+    // vistazo, sin recurrir solo al color (la insignia y el número siguen diciendo lo mismo).
+    val tint by animateColorAsState(
+        targetValue = if (isOutdated) Color.Transparent else style.container.copy(alpha = TINT_ALPHA),
+        label = "tempTint"
+    )
+    // El valor "corre" hasta la lectura nueva en lugar de saltar.
+    val displayedTemperature by animateFloatAsState(
+        targetValue = temperatureCelsius,
+        animationSpec = tween(durationMillis = VALUE_ANIMATION_MS),
+        label = "tempValue"
     )
 
     val temperatureText = stringResource(R.string.temperature_value, temperatureCelsius)
@@ -101,34 +149,26 @@ fun TemperatureCard(
 
     Card(
         modifier = modifier
+            .cascadeEntrance()
             .fillMaxWidth()
             // Un único anuncio claro para TalkBack en lugar de leer pieza por pieza.
             .clearAndSetSemantics { contentDescription = accessibilityText },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(borderWidth, borderColor),
+        shape = FuturisticCardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = GLASS_ALPHA)),
+        border = BorderStroke(borderWidth, borderBrush),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(
+            modifier = Modifier
+                .background(Brush.verticalGradient(listOf(tint, Color.Transparent)))
+                .padding(20.dp)
+        ) {
             // --- Fila superior: ícono + título + insignia de estado ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeviceThermostat,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                GlowIcon(icon = Icons.Outlined.DeviceThermostat, size = 40.dp, tint = accentColor)
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.temperature_card_title),
@@ -136,6 +176,10 @@ fun TemperatureCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
+                if (isLiveData && !isOutdated) {
+                    LiveIndicator(color = accentColor)
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 if (!isOutdated) {
                     StatusBadge(
                         text = statusText,
@@ -154,7 +198,7 @@ fun TemperatureCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = temperatureText,
+                    text = stringResource(R.string.temperature_value, displayedTemperature),
                     fontSize = 48.sp,
                     fontWeight = FontWeight.Bold,
                     color = accentColor,
@@ -170,6 +214,12 @@ fun TemperatureCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
+            }
+
+            // --- Dónde está la temperatura dentro del rango seguro ---
+            if (!isOutdated) {
+                Spacer(modifier = Modifier.padding(top = 12.dp))
+                TemperatureGaugeBar(celsius = temperatureCelsius, accent = accentColor)
             }
 
             // --- Aviso cuando el valor no es en vivo ---
@@ -197,6 +247,52 @@ fun TemperatureCard(
         }
     }
 }
+
+/**
+ * "EN VIVO": un punto que late junto a la palabra, solo cuando el estuche está enviando
+ * datos ahora. El texto lleva el significado; el latido solo lo hace evidente.
+ */
+@Composable
+private fun LiveIndicator(color: Color) {
+    val transition = rememberInfiniteTransition(label = "liveDot")
+    val pulse by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = LIVE_PULSE_MS),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "livePulse"
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .graphicsLayer {
+                    alpha = pulse
+                    scaleX = 0.75f + 0.25f * pulse
+                    scaleY = 0.75f + 0.25f * pulse
+                }
+                .background(color, CircleShape)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = stringResource(R.string.temperature_live_indicator),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = color
+        )
+    }
+}
+
+private const val TINT_ALPHA = 0.5f
+
+/** Opacidad de las tarjetas "de cristal": deja ver un poco el fondo animado. */
+private const val GLASS_ALPHA = 0.9f
+private const val SHIMMER_MS = 3_200
+private const val SHIMMER_TRAVEL_PX = 1_400f
+private const val VALUE_ANIMATION_MS = 700
+private const val LIVE_PULSE_MS = 900
 
 /** Insignia en mayúsculas: "SEGURO", "PRECAUCIÓN" o "CRÍTICO". */
 @Composable
