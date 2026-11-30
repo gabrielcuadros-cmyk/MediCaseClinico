@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.medicaseclinico.MediCaseApplication
 import com.example.medicaseclinico.domain.model.AppearanceMode
+import com.example.medicaseclinico.domain.model.TextSize
 import com.example.medicaseclinico.domain.repository.AppearanceRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,19 @@ class AppearanceViewModel(
                 // Sin pausa: el tema se aplica a toda la app, no a una pantalla.
                 started = SharingStarted.Eagerly,
                 initialValue = AppearanceMode.DEFAULT
+            )
+
+    /** Tamaño de letra elegido; igual que el tema, si no se puede leer vale el de fábrica. */
+    val textSize: StateFlow<TextSize> =
+        appearanceRepository.textSize
+            .catch { throwable ->
+                if (throwable is CancellationException) throw throwable
+                emit(TextSize.DEFAULT)
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = TextSize.DEFAULT
             )
 
     companion object {

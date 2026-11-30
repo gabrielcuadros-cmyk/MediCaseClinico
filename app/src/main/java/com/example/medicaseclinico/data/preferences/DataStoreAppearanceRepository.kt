@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.medicaseclinico.domain.model.AppearanceMode
+import com.example.medicaseclinico.domain.model.TextSize
 import com.example.medicaseclinico.domain.repository.AppearanceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -37,6 +38,23 @@ class DataStoreAppearanceRepository(
             .map { stored -> AppearanceMode.fromStored(stored[MODE]) }
             .distinctUntilChanged()
 
+    override val textSize: Flow<TextSize> =
+        dataStore.data
+            .catch { error ->
+                if (error is IOException) emit(emptyPreferences()) else throw error
+            }
+            .map { stored -> TextSize.fromStored(stored[TEXT_SIZE]) }
+            .distinctUntilChanged()
+
+    override suspend fun setTextSize(size: TextSize): Result<Unit> = try {
+        dataStore.edit { stored -> stored[TEXT_SIZE] = size.name }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     override suspend fun setMode(mode: AppearanceMode): Result<Unit> = try {
         dataStore.edit { stored -> stored[MODE] = mode.name }
         Result.success(Unit)
@@ -48,5 +66,6 @@ class DataStoreAppearanceRepository(
 
     private companion object {
         val MODE = stringPreferencesKey("appearance_mode")
+        val TEXT_SIZE = stringPreferencesKey("text_size")
     }
 }
