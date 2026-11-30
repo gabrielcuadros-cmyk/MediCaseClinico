@@ -29,6 +29,8 @@ class SecurityViewModelTest {
     private val appearance = object : AppearanceRepository {
         override val mode = MutableStateFlow(AppearanceMode.DEFAULT)
         override suspend fun setMode(mode: AppearanceMode): Result<Unit> = Result.success(Unit)
+        override val textSize = MutableStateFlow(com.example.medicaseclinico.domain.model.TextSize.DEFAULT)
+        override suspend fun setTextSize(size: com.example.medicaseclinico.domain.model.TextSize): Result<Unit> = Result.success(Unit)
     }
 
     private fun TestScope.viewModel(): SecurityViewModel {

@@ -1,6 +1,12 @@
 package com.example.medicaseclinico.ui.screens.security
 
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.TextFields
+import com.example.medicaseclinico.domain.model.TextSize
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.annotation.StringRes
+import androidx.compose.material.icons.outlined.Language
+import com.example.medicaseclinico.data.preferences.LanguageStore
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +93,7 @@ import com.example.medicaseclinico.ui.theme.MediCaseTheme
 import kotlinx.coroutines.launch
 
 private val ScreenPadding = 16.dp
-private val CardShape = RoundedCornerShape(14.dp)
+private val CardShape = FuturisticCardShape
 private val ButtonShape = RoundedCornerShape(12.dp)
 
 /**
@@ -101,6 +107,7 @@ fun SecurityRoute(
     onOpenUsers: () -> Unit,
     onAddUser: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenReminders: () -> Unit = {},
     onSignOut: (() -> Unit)?,
     modifier: Modifier = Modifier,
     canControlCase: Boolean = true,
@@ -128,9 +135,11 @@ fun SecurityRoute(
         onChangePin = viewModel::changePin,
         onRemoveUser = viewModel::removeUser,
         onAppearanceSelected = viewModel::setAppearance,
+        onTextSizeSelected = viewModel::setTextSize,
         onOpenUsers = onOpenUsers,
         onAddUser = onAddUser,
         onOpenNotifications = onOpenNotifications,
+        onOpenReminders = onOpenReminders,
         onSignOut = onSignOut,
         onRetry = viewModel::retry,
         canControlCase = canControlCase,
@@ -155,9 +164,11 @@ fun SecurityScreen(
     onChangePin: (currentPin: String, newPin: String) -> Unit,
     onRemoveUser: (userId: String) -> Unit,
     onAppearanceSelected: (AppearanceMode) -> Unit,
+    onTextSizeSelected: (TextSize) -> Unit = {},
     onOpenUsers: () -> Unit,
     onAddUser: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenReminders: () -> Unit = {},
     onSignOut: (() -> Unit)?,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -207,9 +218,11 @@ fun SecurityScreen(
                         onChangePin = onChangePin,
                         onRemoveUser = onRemoveUser,
                         onAppearanceSelected = onAppearanceSelected,
+                        onTextSizeSelected = onTextSizeSelected,
                         onOpenUsers = onOpenUsers,
                         onAddUser = onAddUser,
                         onOpenNotifications = onOpenNotifications,
+                        onOpenReminders = onOpenReminders,
                         onSignOut = onSignOut,
                         onRetry = onRetry,
                         canControlCase = canControlCase,
@@ -241,9 +254,11 @@ private fun SecurityContent(
     onChangePin: (currentPin: String, newPin: String) -> Unit,
     onRemoveUser: (userId: String) -> Unit,
     onAppearanceSelected: (AppearanceMode) -> Unit,
+    onTextSizeSelected: (TextSize) -> Unit = {},
     onOpenUsers: () -> Unit,
     onAddUser: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenReminders: () -> Unit = {},
     onSignOut: (() -> Unit)?,
     onRetry: () -> Unit,
     canControlCase: Boolean,
@@ -252,6 +267,10 @@ private fun SecurityContent(
     var pinDialog by rememberSaveable { mutableStateOf<PinDialog?>(null) }
     var pendingRemovalId by rememberSaveable { mutableStateOf<String?>(null) }
     var choosingAppearance by rememberSaveable { mutableStateOf(false) }
+    var choosingTextSize by rememberSaveable { mutableStateOf(false) }
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val currentLanguage = remember(choosingLanguage) { LanguageStore.get(appContext) }
     val pendingRemoval = state.users.firstOrNull { it.id == pendingRemovalId }
 
     when (pinDialog) {
@@ -288,6 +307,20 @@ private fun SecurityContent(
         )
     }
 
+    if (choosingLanguage) {
+        LanguageDialog(selected = currentLanguage, onDismiss = { choosingLanguage = false })
+    }
+
+    if (choosingTextSize) {
+        TextSizeDialog(
+            selected = state.textSize,
+            onSelected = { size ->
+                choosingTextSize = false
+                onTextSizeSelected(size)
+            },
+            onDismiss = { choosingTextSize = false }
+        )
+    }
     if (choosingAppearance) {
         AppearanceDialog(
             selected = state.appearance,
@@ -365,10 +398,27 @@ private fun SecurityContent(
             onClick = onOpenNotifications
         )
         SettingsRow(
+            icon = Icons.Outlined.Alarm,
+            text = stringResource(R.string.reminders_title),
+            onClick = onOpenReminders
+        )
+        SettingsRow(
             icon = Icons.Outlined.Palette,
             text = stringResource(R.string.appearance_title),
             value = stringResource(state.appearance.labelRes()),
             onClick = { choosingAppearance = true }
+        )
+        SettingsRow(
+            icon = Icons.Outlined.TextFields,
+            text = stringResource(R.string.text_size_title),
+            value = stringResource(state.textSize.labelRes()),
+            onClick = { choosingTextSize = true }
+        )
+        SettingsRow(
+            icon = Icons.Outlined.Language,
+            text = stringResource(R.string.language_title),
+            value = stringResource(currentLanguage.labelRes()),
+            onClick = { choosingLanguage = true }
         )
         if (onSignOut != null) {
             TextButton(
@@ -780,6 +830,65 @@ private fun AppearanceDialog(
     )
 }
 
+/**
+ * Elegir el tamaño de letra. Cada opción se muestra con su propio tamaño para que la persona vea
+ * la diferencia antes de elegir, y se aplica al tocarla, sin botón de aceptar.
+ */
+@Composable
+private fun TextSizeDialog(
+    selected: TextSize,
+    onSelected: (TextSize) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.text_size_title)) },
+        text = {
+            Column(modifier = Modifier.selectableGroup()) {
+                Text(
+                    text = stringResource(R.string.text_size_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextSize.entries.forEach { size ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .selectable(
+                                selected = size == selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelected(size) }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = size == selected, onClick = null)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(size.labelRes()),
+                            // Vista previa real: la opción se escribe con el tamaño que ofrece.
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = MaterialTheme.typography.bodyLarge.fontSize * size.scale
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@StringRes
+private fun TextSize.labelRes(): Int = when (this) {
+    TextSize.NORMAL -> R.string.text_size_normal
+    TextSize.LARGE -> R.string.text_size_large
+    TextSize.EXTRA_LARGE -> R.string.text_size_extra_large
+}
+
 @StringRes
 private fun AppearanceMode.labelRes(): Int = when (this) {
     AppearanceMode.SYSTEM -> R.string.appearance_system
@@ -810,7 +919,8 @@ private fun SecurityMessage.textRes(): Int = when (this) {
     SecurityMessage.INVALID_PIN -> R.string.security_msg_invalid_pin
     SecurityMessage.SECURE_CONNECTION_REQUIRED -> R.string.security_msg_secure_connection_required
     SecurityMessage.CASE_FAILED -> R.string.security_msg_case_failed
-    SecurityMessage.APPEARANCE_NOT_SAVED -> R.string.settings_save_error
+    SecurityMessage.APPEARANCE_NOT_SAVED,
+    SecurityMessage.TEXT_SIZE_NOT_SAVED -> R.string.settings_save_error
 }
 
 // ---------------------------------------------------------------------

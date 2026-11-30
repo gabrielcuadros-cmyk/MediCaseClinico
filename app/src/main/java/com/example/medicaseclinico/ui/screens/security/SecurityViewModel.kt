@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.medicaseclinico.MediCaseApplication
 import com.example.medicaseclinico.domain.model.AppearanceMode
+import com.example.medicaseclinico.domain.model.TextSize
 import com.example.medicaseclinico.domain.model.AuthorizedUser
 import com.example.medicaseclinico.domain.model.CaseCommandError
 import com.example.medicaseclinico.domain.model.CaseCommandException
@@ -118,6 +119,15 @@ class SecurityViewModel(
         }
     }
 
+    /** Cambia el tamaño de letra de toda la app; la raíz la repinta en cuanto queda guardado. */
+    fun setTextSize(size: TextSize) {
+        viewModelScope.launch {
+            if (appearanceRepository.setTextSize(size).isFailure) {
+                local.update { it.copy(message = SecurityMessage.TEXT_SIZE_NOT_SAVED) }
+            }
+        }
+    }
+
     /** La pantalla ya mostró el aviso: no debe repetirse al girar el teléfono. */
     fun onMessageShown() {
         local.update { it.copy(message = null) }
@@ -150,9 +160,10 @@ class SecurityViewModel(
             deviceRepository.controlState,
             observeUsers(),
             observeAppearance(),
+            observeTextSize(),
             local
-        ) { control, users, appearance, local ->
-            buildUiState(control, users, appearance, local)
+        ) { control, users, appearance, textSize, local ->
+            buildUiState(control, users, appearance, textSize, local)
         }
             .onStart { emit(SecurityUiState.Loading) }
             .catch { throwable ->
@@ -164,6 +175,7 @@ class SecurityViewModel(
         control: CaseControlState,
         users: Users,
         appearance: AppearanceMode,
+        textSize: TextSize,
         local: Local
     ): SecurityUiState = SecurityUiState.Success(
         pin = control.toPinState(canSendPinSecurely = deviceRepository.canSendPinSecurely),
@@ -177,6 +189,7 @@ class SecurityViewModel(
         },
         usersFailed = users.failed,
         appearance = appearance,
+        textSize = textSize,
         isBusy = local.isBusy,
         message = local.message
     )
@@ -208,6 +221,12 @@ class SecurityViewModel(
         appearanceRepository.mode.catch { throwable ->
             if (throwable is CancellationException) throw throwable
             emit(AppearanceMode.DEFAULT)
+        }
+
+    private fun observeTextSize(): Flow<TextSize> =
+        appearanceRepository.textSize.catch { throwable ->
+            if (throwable is CancellationException) throw throwable
+            emit(TextSize.DEFAULT)
         }
 
     private suspend fun currentOwnerId(): String? =
