@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.history.components
 
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +81,7 @@ fun CurrentTemperatureCard(
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = accessibilityText },
-        shape = RoundedCornerShape(16.dp),
+        shape = FuturisticCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)

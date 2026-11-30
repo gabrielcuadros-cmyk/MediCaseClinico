@@ -107,3 +107,19 @@ fun buildStabilityChartModel(
         excursions = excursions
     )
 }
+
+/**
+ * El punto de la línea más cercano a una posición horizontal de la gráfica.
+ *
+ * Sirve para que al tocar o arrastrar el dedo sobre la gráfica se vea la lectura más próxima y
+ * no haga falta acertar exactamente en un punto. Es pura para probarla en la JVM.
+ *
+ * @param xFraction posición del dedo, de 0 (inicio del rango) a 1 (ahora).
+ * @return el punto más cercano, o null si la gráfica no tiene ninguno.
+ */
+fun StabilityChartModel.nearestPoint(xFraction: Float): ChartPoint? =
+    segments.asSequence().flatten().minByOrNull { kotlin.math.abs(it.xFraction - xFraction) }
+
+/** Instante (epoch ms) que corresponde a una posición horizontal de la gráfica. */
+fun chartTimestampAt(xFraction: Float, rangeStart: Long, rangeEnd: Long): Long =
+    rangeStart + ((rangeEnd - rangeStart) * xFraction.toDouble().coerceIn(0.0, 1.0)).toLong()

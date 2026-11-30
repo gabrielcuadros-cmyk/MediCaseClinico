@@ -1,5 +1,23 @@
 package com.example.medicaseclinico.ui.screens.history.components
 
+import com.example.medicaseclinico.domain.chart.nearestPoint
+import com.example.medicaseclinico.domain.chart.chartTimestampAt
+import com.example.medicaseclinico.domain.chart.ChartPoint
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import com.example.medicaseclinico.ui.theme.FuturisticCardShape
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -92,6 +109,9 @@ fun StabilityChartCard(
         )
     }
     val hasData = stats != null && model.pointCount > 0
+    // Lectura elegida con el dedo; se borra cuando cambian los datos o el rango.
+    var selected by remember(model) { mutableStateOf<ChartPoint?>(null) }
+    val dateTimeLabels = remember { DateTimeLabels.system() }
     val emptyText = stringResource(R.string.history_chart_empty)
     val description = if (stats != null && hasData) {
         stringResource(
@@ -107,7 +127,7 @@ fun StabilityChartCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = FuturisticCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -123,7 +143,22 @@ fun StabilityChartCard(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            // Lectura del punto tocado: temperatura y hora exactas. Sin dedo, la pista de uso.
+            Text(
+                text = selected?.let { point ->
+                    stringResource(
+                        R.string.history_chart_selected,
+                        stringResource(R.string.temperature_value, point.celsius),
+                        dateTimeLabels.readingTime(chartTimestampAt(point.xFraction, rangeStart, rangeEnd))
+                    )
+                } ?: stringResource(if (hasData) R.string.history_chart_hint else R.string.history_chart_hint_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected != null) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -133,6 +168,8 @@ fun StabilityChartCard(
                 StabilityChartCanvas(
                     model = model,
                     description = description,
+                    selected = selected,
+                    onSelect = { selected = it },
                     modifier = Modifier.fillMaxSize()
                 )
                 if (!hasData) {
@@ -159,6 +196,8 @@ fun StabilityChartCard(
 private fun StabilityChartCanvas(
     model: StabilityChartModel,
     description: String,
+    selected: ChartPoint?,
+    onSelect: (ChartPoint?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
@@ -174,7 +213,29 @@ private fun StabilityChartCanvas(
         textMeasurer.measure(minLabel, labelStyle)
     }
 
-    Canvas(modifier = modifier.semantics { contentDescription = description }) {
+    // La línea se "dibuja" de izquierda a derecha cada vez que cambian los datos o el rango.
+    val reveal = remember(model) { Animatable(0f) }
+    LaunchedEffect(model) {
+        reveal.animateTo(1f, tween(durationMillis = REVEAL_MS, easing = FastOutSlowInEasing))
+    }
+
+    // Tocar o arrastrar el dedo elige la lectura más cercana; la gráfica sigue siendo accesible
+    // por su descripción, esto es un extra para quien ve y toca.
+    val currentModel by rememberUpdatedState(model)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val touchModifier = Modifier
+        .pointerInput(Unit) {
+            detectTapGestures { offset ->
+                currentOnSelect(currentModel.nearestPoint((offset.x / size.width).coerceIn(0f, 1f)))
+            }
+        }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures { change, _ ->
+                change.consume()
+                currentOnSelect(currentModel.nearestPoint((change.position.x / size.width).coerceIn(0f, 1f)))
+            }
+        }
+    Canvas(modifier = modifier.then(touchModifier).semantics { contentDescription = description }) {
         fun yOf(celsius: Float) = size.height * model.yFraction(celsius)
         fun xOf(fraction: Float) = size.width * fraction
 
@@ -209,7 +270,9 @@ private fun StabilityChartCanvas(
             topLeft = Offset(x = LabelInset.toPx(), y = minSafeY + LabelGap.toPx())
         )
 
-        // Línea de temperatura media, partida donde faltan lecturas.
+        // Línea de temperatura media, partida donde faltan lecturas. Todo lo que sigue se revela
+        // con un recorte que avanza hacia la derecha.
+        clipRect(left = 0f, top = 0f, right = size.width * reveal.value, bottom = size.height) {
         val showDots = model.pointCount <= MAX_POINTS_WITH_DOTS
         for (segment in model.segments) {
             if (segment.size > 1) {
@@ -219,6 +282,12 @@ private fun StabilityChartCanvas(
                     val y = yOf(point.celsius)
                     if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
+                // Halo: la misma línea, más gruesa y muy transparente.
+                drawPath(
+                    path = path,
+                    color = lineColor.copy(alpha = 0.22f),
+                    style = Stroke(width = LineWidth.toPx() * 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
                 drawPath(
                     path = path,
                     color = lineColor,
@@ -238,6 +307,20 @@ private fun StabilityChartCanvas(
                     )
                 }
             }
+        }
+
+        // Marca de la lectura elegida: guía vertical y un punto con aro.
+        if (selected != null) {
+            val sx = xOf(selected.xFraction)
+            val sy = yOf(selected.celsius)
+            drawLine(
+                color = lineColor.copy(alpha = 0.5f),
+                start = Offset(sx, 0f),
+                end = Offset(sx, size.height),
+                strokeWidth = GuideWidth.toPx()
+            )
+            drawCircle(color = lineColor.copy(alpha = 0.25f), radius = PointRadius.toPx() * 3.2f, center = Offset(sx, sy))
+            drawCircle(color = lineColor, radius = PointRadius.toPx() * 1.6f, center = Offset(sx, sy))
         }
 
         // Recorrido real (mínimo–máximo) de los intervalos fuera de rango.
@@ -265,8 +348,11 @@ private fun StabilityChartCanvas(
                 )
             }
         }
+        }
     }
 }
+
+private const val REVEAL_MS = 1_100
 
 /** Eje de tiempo: horas en el rango de 24 h, fechas en los rangos de días. */
 @Composable

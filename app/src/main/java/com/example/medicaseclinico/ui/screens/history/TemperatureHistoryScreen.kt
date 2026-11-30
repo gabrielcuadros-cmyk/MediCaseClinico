@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.history
 
+import com.example.medicaseclinico.ui.screens.history.components.TemperatureSummaryCard
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -313,6 +314,10 @@ private fun HistoryContent(
                 rangeStart = uiState.rangeStart,
                 rangeEnd = uiState.rangeEnd
             )
+            uiState.summary?.let { summary ->
+                Spacer(modifier = Modifier.height(SectionSpacing))
+                TemperatureSummaryCard(summary = summary)
+            }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = stringResource(R.string.history_events_section),

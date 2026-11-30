@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.history
 
+import com.example.medicaseclinico.domain.model.TemperatureSummary
 import androidx.compose.runtime.Immutable
 import com.example.medicaseclinico.domain.model.HistoryEvent
 import com.example.medicaseclinico.domain.model.HistoryRange
@@ -43,6 +44,7 @@ sealed interface TemperatureHistoryUiState {
      * @param events línea de eventos, del más reciente al más antiguo.
      * @param rangeStart inicio de la ventana mostrada (epoch ms), para el eje de la gráfica.
      * @param rangeEnd fin de la ventana mostrada (epoch ms).
+     * @param summary resumen del periodo con la estimación orientativa de seguridad de la insulina.
      */
     data class Success(
         override val selectedRange: HistoryRange,
@@ -51,7 +53,8 @@ sealed interface TemperatureHistoryUiState {
         val stats: TemperatureStats,
         val events: List<HistoryEvent>,
         val rangeStart: Long,
-        val rangeEnd: Long
+        val rangeEnd: Long,
+        val summary: TemperatureSummary? = null
     ) : TemperatureHistoryUiState
 
     /** Fallo controlado al leer el historial. La pantalla ofrece reintentar. */

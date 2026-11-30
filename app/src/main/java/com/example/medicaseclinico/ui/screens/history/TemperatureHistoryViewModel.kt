@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.ui.screens.history
 
+import com.example.medicaseclinico.domain.usecase.BuildTemperatureSummaryUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -111,7 +112,8 @@ class TemperatureHistoryViewModel(
                 currentReadingAt = state.current.timestamp,
                 stats = state.stats,
                 buckets = state.buckets,
-                events = state.events
+                events = state.events,
+                summary = state.summary
             )
             _exportState.value = reportExporter.export(report).fold(
                 onSuccess = { uri -> ReportExportState.Ready(uri) },
@@ -186,9 +188,12 @@ class TemperatureHistoryViewModel(
             stats = summary.stats,
             events = summary.events,
             rangeStart = summary.rangeStart,
-            rangeEnd = summary.rangeEnd
+            rangeEnd = summary.rangeEnd,
+            summary = buildSummary(summary.stats, summary.events)
         )
     }
+
+    private val buildSummary = BuildTemperatureSummaryUseCase()
 
     private fun TemperatureReading.toCurrentTemperature() = CurrentTemperature(
         celsius = temperatureCelsius,
