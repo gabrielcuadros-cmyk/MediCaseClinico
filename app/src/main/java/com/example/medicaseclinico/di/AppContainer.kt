@@ -1,9 +1,16 @@
 package com.example.medicaseclinico.di
 
+import com.example.medicaseclinico.domain.repository.ReminderScheduler
+import com.example.medicaseclinico.domain.repository.ReminderRepository
+import com.example.medicaseclinico.data.reminder.DataStoreReminderRepository
+import com.example.medicaseclinico.data.reminder.AlarmReminderScheduler
 import android.content.Context
+import com.example.medicaseclinico.data.assistant.FirebaseAssistantRepository
 import com.example.medicaseclinico.data.auth.FirebaseAuthRepository
+import com.example.medicaseclinico.data.calendar.AndroidCalendarRepository
 import com.example.medicaseclinico.data.ble.AndroidCaseDeviceRepository
 import com.example.medicaseclinico.data.local.AppDatabase
+import com.example.medicaseclinico.data.location.AndroidPhoneLocationRepository
 import com.example.medicaseclinico.data.mqtt.DataStoreMqttClientIdStore
 import com.example.medicaseclinico.data.mqtt.MqttCaseDeviceRepository
 import com.example.medicaseclinico.data.mqtt.MqttConfig
@@ -17,18 +24,23 @@ import com.example.medicaseclinico.data.repository.CaseLocationRepositoryImpl
 import com.example.medicaseclinico.data.repository.GeofenceRepositoryImpl
 import com.example.medicaseclinico.data.repository.TemperatureRepositoryImpl
 import com.example.medicaseclinico.data.sync.CaseTelemetrySynchronizer
+import com.example.medicaseclinico.data.weather.OpenMeteoPlaceSearchRepository
+import com.example.medicaseclinico.data.weather.OpenMeteoWeatherRepository
 import com.example.medicaseclinico.data.user.FirestoreAuthorizedUsersRepository
 import com.example.medicaseclinico.data.user.FirestoreCaseAccessRepository
 import com.example.medicaseclinico.data.user.FirestoreUserProfileRepository
 import com.example.medicaseclinico.domain.alert.AlertPublisher
 import com.example.medicaseclinico.domain.alert.RecordingAlertPublisher
+import com.example.medicaseclinico.domain.assistant.AssistantContextProvider
 import com.example.medicaseclinico.domain.model.CaseAccess
 import com.example.medicaseclinico.domain.model.NotificationPreferences
 import com.example.medicaseclinico.domain.model.restrictedTo
 import com.example.medicaseclinico.domain.repository.AlertEventRepository
 import com.example.medicaseclinico.domain.repository.AppearanceRepository
+import com.example.medicaseclinico.domain.repository.AssistantRepository
 import com.example.medicaseclinico.domain.repository.AuthRepository
 import com.example.medicaseclinico.domain.repository.AuthorizedUsersRepository
+import com.example.medicaseclinico.domain.repository.CalendarRepository
 import com.example.medicaseclinico.domain.repository.CaseAccessRepository
 import com.example.medicaseclinico.domain.repository.CaseDeviceRepository
 import com.example.medicaseclinico.domain.repository.CaseLocationRepository
@@ -36,8 +48,11 @@ import com.example.medicaseclinico.domain.repository.GeofenceRepository
 import com.example.medicaseclinico.domain.repository.LossModeRepository
 import com.example.medicaseclinico.domain.repository.MedicalReportExporter
 import com.example.medicaseclinico.domain.repository.NotificationPreferencesRepository
+import com.example.medicaseclinico.domain.repository.PhoneLocationRepository
+import com.example.medicaseclinico.domain.repository.PlaceSearchRepository
 import com.example.medicaseclinico.domain.repository.TemperatureRepository
 import com.example.medicaseclinico.domain.repository.UserProfileRepository
+import com.example.medicaseclinico.domain.repository.WeatherRepository
 import com.example.medicaseclinico.domain.usecase.EvaluateGeofencesUseCase
 import com.example.medicaseclinico.domain.usecase.ShouldSaveCaseLocationUseCase
 import com.example.medicaseclinico.ui.widget.CaseWidgetStateSource
@@ -94,7 +109,10 @@ class AppContainer(context: Context) {
     }
 
     val caseAccessRepository: CaseAccessRepository by lazy {
-        FirestoreCaseAccessRepository(context = appContext)
+        FirestoreCaseAccessRepository(
+            context = appContext,
+            caseKey = MqttConfig.fromBuildConfig()?.caseKey
+        )
     }
 
     /**
@@ -133,6 +151,36 @@ class AppContainer(context: Context) {
         FirestoreAuthorizedUsersRepository(context = appContext)
     }
 
+    /** Clima y búsqueda de lugares con Open-Meteo (gratuito, sin clave). */
+    val weatherRepository: WeatherRepository by lazy { OpenMeteoWeatherRepository() }
+
+    val placeSearchRepository: PlaceSearchRepository by lazy { OpenMeteoPlaceSearchRepository() }
+
+    /** Calendario del teléfono (solo lectura y solo con el permiso de la persona). */
+    val calendarRepository: CalendarRepository by lazy {
+        AndroidCalendarRepository(context = appContext)
+    }
+
+    /** Posición del teléfono (solo mientras una pantalla la observa). */
+    val phoneLocationRepository: PhoneLocationRepository by lazy {
+        AndroidPhoneLocationRepository(context = appContext)
+    }
+
+    /** Asistente de IA (Gemini por Firebase AI Logic); sin Firebase avisa en vez de fallar. */
+    val assistantRepository: AssistantRepository by lazy {
+        FirebaseAssistantRepository(context = appContext)
+    }
+
+    /** Foto actual del estuche (y, en bloques siguientes, agenda y clima) para la IA. */
+    val assistantContextProvider: AssistantContextProvider by lazy {
+        AssistantContextProvider(
+            temperatureRepository = temperatureRepository,
+            alertEventRepository = alertEventRepository,
+            caseLocationRepository = caseLocationRepository,
+            deviceRepository = caseDeviceRepository
+        )
+    }
+
     val medicalReportExporter: MedicalReportExporter by lazy {
         PdfMedicalReportExporter(context = appContext)
     }
@@ -160,6 +208,15 @@ class AppContainer(context: Context) {
 
     val lossModeRepository: LossModeRepository by lazy {
         DataStoreLossModeRepository(context = appContext)
+    }
+
+    /** Programa las alarmas de los recordatorios de insulina. */
+    val reminderScheduler: ReminderScheduler by lazy {
+        AlarmReminderScheduler(context = appContext)
+    }
+
+    val reminderRepository: ReminderRepository by lazy {
+        DataStoreReminderRepository(context = appContext, scheduler = reminderScheduler)
     }
 
     val appearanceRepository: AppearanceRepository by lazy {
