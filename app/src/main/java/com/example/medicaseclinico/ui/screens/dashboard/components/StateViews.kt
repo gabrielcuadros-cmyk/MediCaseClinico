@@ -1,5 +1,24 @@
 package com.example.medicaseclinico.ui.components
 
+import com.example.medicaseclinico.ui.screens.assistant.components.LiviMood
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.outlined.PersonOff
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.LocationOff
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.foundation.Image
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,8 +85,13 @@ fun MediCaseLoadingState(
 }
 
 /**
- * Estado vacío o de error: ícono en círculo tenue, título, mensaje y una
+ * Estado vacío o de error: LIVI con la emoción que corresponde, título, mensaje y una
  * acción opcional. Es la base visual de Empty y Error en toda la app.
+ *
+ * Los errores muestran a LIVI en alerta y los estados vacíos pensando, así la ilustración
+ * ya dice de qué tipo es el aviso sin depender del color.
+ *
+ * @param mood emoción de LIVI; por defecto se deduce del ícono (los de fallo → alerta).
  */
 @Composable
 fun MediCaseMessageState(
@@ -78,8 +102,16 @@ fun MediCaseMessageState(
     accentContainerColor: Color,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    mood: LiviMood = moodFor(icon)
 ) {
+    // Flota despacio para que no parezca una imagen pegada.
+    val bob by rememberInfiniteTransition(label = "stateBob").animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "stateBobValue"
+    )
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -87,21 +119,22 @@ fun MediCaseMessageState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            shape = CircleShape,
-            color = accentContainerColor,
-            modifier = Modifier.size(80.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(140.dp)) {
+            Surface(
+                shape = CircleShape,
+                color = accentContainerColor,
+                modifier = Modifier.size(112.dp)
+            ) {}
+            Image(
+                painter = painterResource(mood.image),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(132.dp)
+                    .graphicsLayer { translationY = bob * 4.dp.toPx() }
+            )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
@@ -141,3 +174,14 @@ fun MediCaseMessageState(
 /** Texto genérico de carga, reutilizable por otras pantallas. */
 @Composable
 fun defaultLoadingMessage(): String = stringResource(R.string.state_loading_default)
+/** Íconos que significan fallo o bloqueo: LIVI se muestra en alerta. Los demás son estados vacíos. */
+private fun moodFor(icon: ImageVector): LiviMood = when (icon) {
+    Icons.Outlined.ErrorOutline,
+    Icons.Outlined.CloudOff,
+    Icons.Outlined.Block,
+    Icons.Outlined.Lock,
+    Icons.Outlined.LocationOff,
+    Icons.Outlined.PersonOff,
+    Icons.Outlined.NotificationsOff -> LiviMood.ALERT
+    else -> LiviMood.THINKING
+}
