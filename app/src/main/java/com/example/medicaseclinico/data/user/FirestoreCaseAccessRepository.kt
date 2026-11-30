@@ -42,6 +42,7 @@ import kotlin.coroutines.cancellation.CancellationException
  */
 class FirestoreCaseAccessRepository(
     context: Context,
+    private val caseKey: String? = null,
     private val resolve: ResolveCaseAccessUseCase = ResolveCaseAccessUseCase(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val writeTimeoutMs: Long = DEFAULT_WRITE_TIMEOUT_MS
@@ -89,23 +90,40 @@ class FirestoreCaseAccessRepository(
                     }
             }
 
+        // Cuenta que vinculó este estuche físico (documento `cases/{clave}`); sin clave
+        // (Bluetooth) no hay estuche compartido que repartir.
+        val caseOwner: Flow<String?> = if (caseKey == null) {
+            flowOf(null)
+        } else {
+            documentFlow(db.collection(CASES_COLLECTION).document(caseKey))
+                .map { it?.getString(FIELD_OWNER_ID) }
+        }
+
         var acceptedFor: String? = null
-        return combine(guestOf, invitationWithUser) { guestOfOwner, (invitation, authorizedUser) ->
+        var claimed = false
+        return combine(guestOf, invitationWithUser, caseOwner) { guestOfOwner, (invitation, authorizedUser), owner ->
             val access = resolve(
                 uid = user.uid,
                 guestOf = guestOfOwner,
                 invitation = invitation,
-                authorizedUser = authorizedUser
+                authorizedUser = authorizedUser,
+                caseOwnerId = owner
             )
-            Triple(access, guestOfOwner, authorizedUser)
+            Triple(access, guestOfOwner, authorizedUser) to owner
         }
-            .onEach { (access, guestOfOwner, authorizedUser) ->
+            .onEach { (resolved, owner) ->
+                val (access, guestOfOwner, authorizedUser) = resolved
                 if (access is CaseAccess.Guest && acceptedFor != access.userId) {
                     acceptedFor = access.userId
                     recordAccess(db, profile, access, guestOfOwner, authorizedUser)
                 }
+                // La primera cuenta que entra sin invitación vincula el estuche como suyo.
+                if (access is CaseAccess.Owner && owner == null && caseKey != null && !claimed) {
+                    claimed = true
+                    claimCase(db, caseKey, user.uid)
+                }
             }
-            .map { (access, _, _) -> access }
+            .map { (resolved, _) -> resolved.first }
             .distinctUntilChanged()
     }
 
@@ -145,6 +163,25 @@ class FirestoreCaseAccessRepository(
         }
     }
 
+    /**
+     * Vincula el estuche a [uid]. Las reglas solo dejan crear el documento si no
+     * existe, así que si otra cuenta se adelantó esta escritura se rechaza y el
+     * listener mostrará al dueño real. Si falla, el acceso no cambia.
+     */
+    private suspend fun claimCase(db: FirebaseFirestore, key: String, uid: String) {
+        try {
+            withTimeoutOrNull(writeTimeoutMs) {
+                db.collection(CASES_COLLECTION).document(key).set(
+                    mapOf(FIELD_OWNER_ID to uid, FIELD_CREATED_AT to clock())
+                ).await()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Ver KDoc: la cuenta ya entra como dueña mientras no haya otra.
+        }
+    }
+
     private fun authorizedUserOf(db: FirebaseFirestore, invitation: Invitation): DocumentReference =
         db.collection(USERS_COLLECTION)
             .document(invitation.ownerId)
@@ -170,6 +207,9 @@ class FirestoreCaseAccessRepository(
     private companion object {
         const val USERS_COLLECTION = "users"
         const val AUTHORIZED_USERS_COLLECTION = "authorizedUsers"
+        const val CASES_COLLECTION = "cases"
+        const val FIELD_OWNER_ID = "ownerId"
+        const val FIELD_CREATED_AT = "createdAt"
         const val DEFAULT_WRITE_TIMEOUT_MS = 8_000L
     }
 }

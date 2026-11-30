@@ -33,6 +33,9 @@ enum class SessionState {
     /** Hay sesión, pero el dueño le quitó el acceso al estuche a esta cuenta invitada. */
     REVOKED,
 
+    /** Hay sesión, pero el estuche pertenece a otra cuenta y esta no fue invitada. */
+    NOT_LINKED,
+
     /** Esta instalación no tiene servicio de cuentas: se entra sin sesión. */
     NOT_REQUIRED
 }
@@ -81,6 +84,7 @@ class MediCaseAppViewModel(
                     user == null -> SessionState.SIGNED_OUT
                     access == null -> SessionState.CHECKING
                     access == CaseAccess.Revoked -> SessionState.REVOKED
+                    access == CaseAccess.NotLinked -> SessionState.NOT_LINKED
                     else -> SessionState.SIGNED_IN
                 }
             }

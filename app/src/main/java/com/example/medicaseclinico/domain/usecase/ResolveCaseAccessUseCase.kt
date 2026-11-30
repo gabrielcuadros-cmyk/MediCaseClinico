@@ -20,12 +20,15 @@ class ResolveCaseAccessUseCase {
      * @param guestOf dueño cuya invitación aceptó esta cuenta, según su perfil; null si nunca aceptó una.
      * @param invitation invitación vigente para su correo, o null si no hay.
      * @param authorizedUser su registro en la lista del dueño, o null si ya no existe.
+     * @param caseOwnerId cuenta que vinculó este estuche físico, o null si aún nadie lo vinculó
+     * (entonces la primera cuenta en entrar lo vincula y pasa a ser su dueña).
      */
     operator fun invoke(
         uid: String,
         guestOf: String?,
         invitation: Invitation?,
-        authorizedUser: AuthorizedUser?
+        authorizedUser: AuthorizedUser?,
+        caseOwnerId: String? = null
     ): CaseAccess = when {
         // Invitarse a uno mismo no convierte al dueño en invitado.
         invitation != null && invitation.ownerId == uid -> CaseAccess.Owner(uid)
@@ -41,6 +44,9 @@ class ResolveCaseAccessUseCase {
         invitation != null -> CaseAccess.Revoked
 
         guestOf != null && guestOf != uid -> CaseAccess.Revoked
+
+        // Cada administrador controla solo su estuche: el de otra cuenta no se ve.
+        caseOwnerId != null && caseOwnerId != uid -> CaseAccess.NotLinked
 
         else -> CaseAccess.Owner(uid)
     }

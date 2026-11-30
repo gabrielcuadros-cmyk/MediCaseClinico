@@ -10,7 +10,7 @@ package com.example.medicaseclinico.domain.model
 sealed interface CaseAccess {
 
     /**
-     * Dueño del estuche (cualquier cuenta que no fue invitada por otra). Ve y
+     * Dueño del estuche (la primera cuenta que lo vinculó). Ve y
      * controla todo. [uid] es el dueño de la lista de usuarios autorizados.
      */
     data class Owner(val uid: String) : CaseAccess
@@ -32,6 +32,12 @@ sealed interface CaseAccess {
     data object Revoked : CaseAccess
 
     /**
+     * El estuche ya pertenece a otra cuenta y esta no fue invitada: cada
+     * administrador controla únicamente su propio estuche, así que no ve nada de él.
+     */
+    data object NotLinked : CaseAccess
+
+    /**
      * Uid de quien administra la lista de usuarios autorizados: el propio para
      * el dueño, el del dueño para un invitado; null si el acceso fue revocado.
      */
@@ -39,13 +45,13 @@ sealed interface CaseAccess {
         get() = when (this) {
             is Owner -> uid
             is Guest -> ownerId
-            Revoked -> null
+            Revoked, NotLinked -> null
         }
 
     /** true si esta cuenta puede [capability]. */
     fun can(capability: CaseCapability): Boolean = when (this) {
         is Owner -> true
-        Revoked -> false
+        Revoked, NotLinked -> false
         is Guest -> when (capability) {
             CaseCapability.VIEW_TEMPERATURE -> permissions.monitorTemperature
             CaseCapability.VIEW_LOCATION -> permissions.viewLocation
@@ -63,7 +69,7 @@ sealed interface CaseAccess {
         AlertType.TEMPERATURE -> can(CaseCapability.VIEW_TEMPERATURE)
         AlertType.GEOFENCE -> can(CaseCapability.VIEW_LOCATION)
         AlertType.SECURITY, AlertType.ACCESS_GRANTED -> can(CaseCapability.VIEW_ACCESS_LOGS)
-        AlertType.BATTERY, AlertType.CONNECTION -> this !is Revoked
+        AlertType.BATTERY, AlertType.CONNECTION -> this is Owner || this is Guest
     }
 }
 

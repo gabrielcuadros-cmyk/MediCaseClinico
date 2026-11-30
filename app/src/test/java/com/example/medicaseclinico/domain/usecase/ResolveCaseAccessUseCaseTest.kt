@@ -36,6 +36,37 @@ class ResolveCaseAccessUseCaseTest {
     }
 
     @Test
+    fun `la primera cuenta vincula el estuche y es su duena`() {
+        assertEquals(
+            CaseAccess.Owner("yo"),
+            resolve(uid = "yo", guestOf = null, invitation = null, authorizedUser = null, caseOwnerId = null)
+        )
+        assertEquals(
+            CaseAccess.Owner("yo"),
+            resolve(uid = "yo", guestOf = null, invitation = null, authorizedUser = null, caseOwnerId = "yo")
+        )
+    }
+
+    @Test
+    fun `una cuenta sin invitacion no ve el estuche de otra`() {
+        val access = resolve(uid = "yo", guestOf = null, invitation = null, authorizedUser = null, caseOwnerId = "otra")
+
+        assertEquals(CaseAccess.NotLinked, access)
+        assertTrue(CaseCapability.entries.none { access.can(it) })
+        assertNull(access.caseOwnerId)
+        assertFalse(access.canSeeAlert(AlertType.CONNECTION))
+    }
+
+    @Test
+    fun `un cuidador invitado ve el estuche de su administrador`() {
+        val access = resolve(
+            uid = "yo", guestOf = null, invitation = invitation, authorizedUser = caregiver, caseOwnerId = "dueno"
+        )
+
+        assertTrue(access is CaseAccess.Guest)
+    }
+
+    @Test
     fun `con invitacion vigente entra como invitada con su rol y permisos`() {
         val access = resolve(uid = "yo", guestOf = null, invitation = invitation, authorizedUser = caregiver)
 

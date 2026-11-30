@@ -27,6 +27,16 @@ data class MqttConfig(
     /** Raíz común de todos los topics del estuche: `<prefijo>` o `<prefijo>/<id>`. */
     val topicBase: String = if (caseId == null) topicPrefix else "$topicPrefix/$caseId"
 
+    /**
+     * Clave pública del estuche (huella SHA-256 de [topicBase]) para vincularlo a una cuenta
+     * en Firestore sin escribir el prefijo real del broker en la nube.
+     */
+    val caseKey: String by lazy {
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(topicBase.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+
     /** Topic completo de [name], p. ej. `topic("temperatura")`. */
     fun topic(name: String): String = "$topicBase/$name"
 
