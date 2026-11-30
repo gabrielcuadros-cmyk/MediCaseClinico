@@ -1,5 +1,6 @@
 package com.example.medicaseclinico.data.report
 
+import com.example.medicaseclinico.domain.model.InsulinSafety
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -156,6 +157,34 @@ class PdfMedicalReportExporter(
         )
         for ((labelRes, value) in rows) {
             writer.labelValue(appContext.getString(labelRes), value, style.muted, style.body)
+        }
+        // Resumen del periodo: lo mismo que ve la persona en pantalla, con el aviso de que es orientativo.
+        report.summary?.let { summary ->
+            val outMinutes = TimeUnit.MILLISECONDS.toMinutes(summary.outOfRangeMs)
+            writer.labelValue(
+                appContext.getString(R.string.history_summary_out_of_range),
+                if (outMinutes == 0L) {
+                    appContext.getString(R.string.history_summary_none)
+                } else {
+                    appContext.getString(R.string.report_value_duration, outMinutes / MINUTES_PER_HOUR, outMinutes % MINUTES_PER_HOUR)
+                },
+                style.muted,
+                style.body
+            )
+            writer.labelValue(
+                appContext.getString(R.string.history_summary_alerts),
+                summary.alertCount.toString(),
+                style.muted,
+                style.body
+            )
+            val (titleRes, messageRes) = when (summary.safety) {
+                InsulinSafety.GOOD -> R.string.history_safety_good_title to R.string.history_safety_good_message
+                InsulinSafety.REVIEW -> R.string.history_safety_review_title to R.string.history_safety_review_message
+                InsulinSafety.AT_RISK -> R.string.history_safety_risk_title to R.string.history_safety_risk_message
+            }
+            writer.labelValue(appContext.getString(R.string.report_label_safety), appContext.getString(titleRes), style.muted, style.body)
+            writer.text(appContext.getString(messageRes), style.body)
+            writer.text(appContext.getString(R.string.history_summary_disclaimer), style.muted)
         }
         writer.space(SECTION_SPACING)
 
