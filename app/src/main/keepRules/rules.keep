@@ -25,6 +25,10 @@
 -dontwarn org.eclipse.jetty.alpn.**
 -dontwarn org.eclipse.jetty.npn.**
 -dontwarn org.slf4j.**
+# Netty (y Ktor, que usa Firebase AI Logic) mencionan los registradores log4j como
+# opcionales: en Android no existen y nunca se cargan.
+-dontwarn org.apache.log4j.**
+-dontwarn org.apache.logging.log4j.**
 
 # Netty y JCTools buscan sus propios campos por nombre (reflexion y Unsafe): si R8
 # los renombra, la version release compila pero falla al conectar con el broker.

@@ -172,6 +172,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.ai)
 
     // --- Testing ---
     testImplementation(libs.junit)

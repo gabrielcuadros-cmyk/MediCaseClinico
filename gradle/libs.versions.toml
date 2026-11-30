@@ -17,7 +17,7 @@ googleServices = "4.4.2"
 navigationCompose = "2.8.3"
 coroutines = "1.10.2"
 maplibre = "13.6.1"
-firebaseBom = "33.5.1"
+firebaseBom = "34.19.0"
 hivemqMqttClient = "1.4.0"
 orgJson = "20260719"
 glance = "1.1.1"
@@ -74,6 +74,8 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
+# Firebase AI Logic: Gemini sin guardar ninguna clave en la app (la gestiona Firebase).
+firebase-ai = { group = "com.google.firebase", name = "firebase-ai" }
 
 # --- Testing ---
 junit = { group = "junit", name = "junit", version.ref = "junit" }
