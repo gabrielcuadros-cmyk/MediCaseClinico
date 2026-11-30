@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_channel_name">Recordatorios de insulina</string>
+    <string name="reminder_channel_description">Te avisa a las horas que elijas para que no olvides tu insulina.</string>
+    <string name="reminder_notification_title">Recordatorio de insulina</string>
+    <string name="reminder_notification_text">Es la hora que elegiste. Revisa que tu estuche esté en rango.</string>
+
+    <string name="reminders_title">Recordatorios de insulina</string>
+    <string name="reminders_subtitle">Elige las horas a las que quieres que te avise cada día.</string>
+    <string name="reminders_loading">Cargando tus recordatorios…</string>
+    <string name="reminders_empty_title">Aún no tienes recordatorios</string>
+    <string name="reminders_empty_message">Agrega la hora a la que usas tu insulina y te avisaremos todos los días.</string>
+    <string name="reminders_error_title">No pudimos cargar tus recordatorios</string>
+    <string name="reminders_error_message">Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="reminders_add">Agregar recordatorio</string>
+    <string name="reminders_every_day">Todos los días</string>
+    <string name="reminders_delete">Eliminar el recordatorio de las %1$s</string>
+    <string name="reminders_picker_title">Elige la hora</string>
+    <string name="reminders_picker_confirm">Guardar</string>
+    <string name="reminders_limit_reached">Puedes tener hasta %1$d recordatorios.</string>
+    <string name="reminders_already_exists">Ya tienes un recordatorio a esa hora.</string>
+    <string name="reminders_save_failed">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
+    <string name="reminders_row_value_none">Ninguno</string>
+    <string name="reminders_row_value_count">%1$d activos</string>
+    <string name="reminders_timing_note">Los avisos pueden llegar con unos minutos de diferencia según el ahorro de batería de tu teléfono.</string>
+</resources>

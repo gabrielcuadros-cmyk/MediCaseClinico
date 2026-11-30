@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mapa: ubicación del teléfono de la persona (aparte de la del estuche) -->
+    <string name="map_phone_title">Tu ubicación</string>
+    <string name="map_phone_you_legend">Punto verde: tú</string>
+    <string name="map_phone_fit_both">Ver tu ubicación y el estuche</string>
+
+    <string name="map_phone_permission_message">Activa tu ubicación para ver dónde estás respecto a tu estuche.</string>
+    <string name="map_phone_permission_action">Activar mi ubicación</string>
+    <string name="map_phone_permission_denied">Sin el permiso no se puede mostrar tu ubicación. Puedes activarlo en los ajustes de la app.</string>
+    <string name="map_phone_settings_action">Ajustes</string>
+
+    <string name="map_phone_disabled_message">La ubicación de tu teléfono está apagada.</string>
+    <string name="map_phone_disabled_action">Abrir ajustes de ubicación</string>
+
+    <string name="map_phone_searching">Buscando tu ubicación…</string>
+
+    <string name="map_phone_distance">El estuche está a %1$s</string>
+    <string name="map_distance_meters">%1$d m</string>
+    <string name="map_distance_kilometers">%1$.1f km</string>
+
+    <string name="map_proximity_with_you">Junto a ti</string>
+    <string name="map_proximity_nearby">Cerca de ti</string>
+    <string name="map_proximity_far">Lejos de ti</string>
+</resources>

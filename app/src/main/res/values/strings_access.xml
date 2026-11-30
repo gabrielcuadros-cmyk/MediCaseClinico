@@ -17,4 +17,6 @@
     <string name="loss_mode_contact_via_sms">SMS · %1$s</string>
     <string name="loss_mode_contact_via_email">Correo · %1$s</string>
     <string name="loss_mode_contact_other_app">Otra aplicación</string>
+    <string name="case_not_linked_title">Este estuche es de otra cuenta</string>
+    <string name="case_not_linked_message">Cada administrador controla únicamente su propio estuche. Pide a quien lo administra que te invite como cuidador para ver sus datos.</string>
 </resources>

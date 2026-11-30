@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Idioma de la app (se elige en Seguridad). Cada idioma se escribe en su propio idioma. -->
+    <string name="language_title">Idioma</string>
+    <string name="language_description">Elige el idioma de toda la app. La pantalla se reinicia para aplicarlo.</string>
+    <string name="language_system">Sistema</string>
+    <string name="language_name_es" translatable="false">Español</string>
+    <string name="language_name_en" translatable="false">English</string>
+    <string name="language_name_fr" translatable="false">Français</string>
+    <string name="language_name_pt" translatable="false">Português</string>
+</resources>

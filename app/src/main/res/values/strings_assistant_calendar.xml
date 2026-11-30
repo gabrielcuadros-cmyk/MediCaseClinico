@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asistente de IA: conexión con el calendario del teléfono -->
+    <string name="assistant_calendar_title">Conecta tu calendario</string>
+    <string name="assistant_calendar_message">Así puedo aconsejarte según tu agenda. Solo leo título, hora y lugar de tus próximos eventos.</string>
+    <string name="assistant_calendar_connect">Conectar</string>
+    <string name="assistant_calendar_dismiss">Ahora no</string>
+    <string name="assistant_suggestion_agenda">¿Qué debo llevar según mi agenda de hoy?</string>
+</resources>

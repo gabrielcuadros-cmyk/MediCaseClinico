@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Botón flotante del asistente de IA -->
+    <string name="assistant_open">Abrir el asistente de IA</string>
+    <string name="assistant_open_hint">Arrastra para moverlo</string>
+</resources>

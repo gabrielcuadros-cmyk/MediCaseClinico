@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asistente de IA: clima y recorrido -->
+    <string name="assistant_suggestion_weather">¿El clima de hoy es seguro para mi insulina?</string>
+</resources>

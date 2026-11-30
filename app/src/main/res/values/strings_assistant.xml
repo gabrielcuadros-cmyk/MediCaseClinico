@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asistente de IA (Firebase AI Logic / Gemini) -->
+    <string name="assistant_title">LIVI</string>
+    <string name="assistant_subtitle">Tu asistente MediCase · en línea</string>
+    <string name="assistant_speak_toggle">Leer las respuestas en voz alta</string>
+    <string name="assistant_speak_on">Activada</string>
+    <string name="assistant_speak_off">Desactivada</string>
+    <string name="assistant_voice_input">Dictar la pregunta</string>
+    <string name="assistant_voice_prompt">Habla ahora</string>
+    <string name="assistant_close">Cerrar asistente</string>
+    <string name="assistant_new_conversation">Nueva conversación</string>
+    <string name="assistant_input_hint">Pregúntame sobre tu estuche…</string>
+    <string name="assistant_send">Enviar pregunta</string>
+    <string name="assistant_typing">El asistente está escribiendo</string>
+    <string name="assistant_retry">Reintentar</string>
+    <string name="assistant_disclaimer">La IA puede equivocarse. No sustituye la indicación de tu profesional de salud.</string>
+
+    <string name="assistant_empty_greeting">¡Hola! Soy LIVI\n¿Cómo puedo ayudarte hoy?</string>
+    <string name="assistant_empty_message">Conozco tu estuche en tiempo real, tu agenda y el clima. Pregúntame lo que necesites.</string>
+    <string name="assistant_suggestions_title">PRUEBA PREGUNTANDO</string>
+    <string name="assistant_suggestion_status">¿Cómo está mi insulina ahora?</string>
+    <string name="assistant_suggestion_location">¿Dónde está mi estuche?</string>
+    <string name="assistant_suggestion_alerts">¿Hubo alguna alerta?</string>
+    <string name="assistant_suggestion_travel">Dame consejos para viajar con mi estuche</string>
+
+    <string name="assistant_error_not_configured_title">Asistente no disponible</string>
+    <string name="assistant_error_not_configured_message">Esta instalación no tiene Firebase configurado, así que el asistente de IA no puede conectarse.</string>
+    <string name="assistant_error_unknown_title">Algo salió mal</string>
+    <string name="assistant_error_unknown_message">No pudimos preparar el asistente. Inténtalo de nuevo.</string>
+    <string name="assistant_failure_network">Sin conexión con la IA. Revisa tu internet e inténtalo otra vez.</string>
+    <string name="assistant_failure_quota">La IA recibió demasiadas consultas. Espera unos instantes e inténtalo otra vez.</string>
+    <string name="assistant_failure_service">El servicio de IA rechazó la solicitud. Revisa que Firebase AI Logic esté activado y que la verificación de aplicaciones (App Check) no sea obligatoria.</string>
+    <string name="assistant_failure_no_answer">La IA no pudo responder esa pregunta. Prueba con otras palabras.</string>
+    <string name="assistant_failure_unknown">No pude responder ahora. Inténtalo de nuevo.</string>
+</resources>
