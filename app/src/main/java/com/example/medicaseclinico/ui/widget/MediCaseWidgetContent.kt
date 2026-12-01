@@ -60,8 +60,10 @@ import com.example.medicaseclinico.ui.navigation.TopLevelDestination
 @Composable
 fun MediCaseWidgetContent(state: CaseWidgetUiState, onRetry: () -> Unit) {
     val context = LocalContext.current
-    val isFull = LocalSize.current.width >= MediCaseWidget.FULL.width &&
-        LocalSize.current.height >= MediCaseWidget.FULL.height
+    // Ancho (WIDE o FULL): título y temperatura con insignia al lado; los accesos
+    // directos solo caben cuando también hay altura (FULL).
+    val isFull = LocalSize.current.width >= MediCaseWidget.WIDE.width
+    val showShortcuts = isFull && LocalSize.current.height >= MediCaseWidget.FULL.height
     // Tocar el widget abre el historial térmico: es la pantalla de su dato principal.
     val openHistory = openAppTab(context, TopLevelDestination.TEMPERATURE)
 
@@ -107,7 +109,7 @@ fun MediCaseWidgetContent(state: CaseWidgetUiState, onRetry: () -> Unit) {
                         large = isFull,
                         modifier = GlanceModifier.fillMaxWidth().defaultWeight()
                     )
-                    if (isFull) ShortcutRow(unreadAlerts = state.summary.unreadAlerts)
+                    if (showShortcuts) ShortcutRow(unreadAlerts = state.summary.unreadAlerts)
                 }
             }
         }

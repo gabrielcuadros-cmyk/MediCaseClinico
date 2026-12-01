@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.flowOf
 class MediCaseWidget : GlanceAppWidget() {
 
     /** Un diseño por tamaño: el launcher elige el más grande que cabe. */
-    override val sizeMode = SizeMode.Responsive(setOf(COMPACT, FULL))
+    override val sizeMode = SizeMode.Responsive(setOf(COMPACT, WIDE, FULL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // El receptor corre después de Application.onCreate: el contenedor ya existe.
@@ -53,6 +53,12 @@ class MediCaseWidget : GlanceAppWidget() {
     companion object {
         /** 2×2 celdas: temperatura y estado. */
         val COMPACT = DpSize(110.dp, 110.dp)
+
+        /**
+         * 4×1,5 celdas: ancho suficiente para poner la temperatura a la izquierda y la
+         * insignia de estado a la derecha, sin hueco vacío ni accesos directos.
+         */
+        val WIDE = DpSize(250.dp, 110.dp)
 
         /** 4×2 celdas: además, enlace, hora de la lectura y accesos directos. */
         val FULL = DpSize(250.dp, 170.dp)
