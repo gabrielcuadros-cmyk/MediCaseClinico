@@ -310,7 +310,7 @@ private fun PasswordRecoveryFormPreview() {
 private fun PasswordRecoveryErrorPreview() {
     PasswordRecoveryPreview(
         uiState = PasswordRecoveryUiState(error = AuthError.NETWORK),
-        email = "doctor.diaz@gmail.com"
+        email = "usuario@example.com"
     )
 }
 
@@ -318,6 +318,6 @@ private fun PasswordRecoveryErrorPreview() {
 @Composable
 private fun PasswordRecoverySentPreview() {
     PasswordRecoveryPreview(
-        uiState = PasswordRecoveryUiState(sentTo = "doctor.diaz@gmail.com")
+        uiState = PasswordRecoveryUiState(sentTo = "usuario@example.com")
     )
 }

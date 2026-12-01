@@ -346,6 +346,6 @@ private fun RegisterErrorsPreview() {
             termsError = AuthFieldError.TERMS_REQUIRED,
             error = AuthError.EMAIL_ALREADY_IN_USE
         ),
-        fields = RegisterFields(email = "doctor.diaz", phone = "123", password = "abc")
+        fields = RegisterFields(email = "usuario", phone = "123", password = "***")
     )
 }

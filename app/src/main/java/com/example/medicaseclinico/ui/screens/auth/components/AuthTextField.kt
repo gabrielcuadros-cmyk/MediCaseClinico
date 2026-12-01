@@ -152,7 +152,7 @@ private fun AuthTextFieldPreview() {
                 )
                 AuthTextField(
                     label = "Contraseña",
-                    value = "secreto123",
+                    value = "********",
                     onValueChange = {},
                     isPassword = true,
                     errorText = "Escribe tu contraseña."

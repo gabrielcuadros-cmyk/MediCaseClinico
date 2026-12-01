@@ -7,6 +7,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Valor ficticio para comprobar que la contraseña no se filtra al texto. */
+private const val SAMPLE_PASSWORD = "valor-ficticio"
+
 class MqttConfigTest {
 
     private fun parse(
@@ -87,17 +90,17 @@ class MqttConfigTest {
 
     @Test
     fun `usuario y contrasena son opcionales`() {
-        val config = parse(username = " ana ", password = "secreta")!!
+        val config = parse(username = " ana ", password = SAMPLE_PASSWORD)!!
 
         assertEquals("ana", config.username)
-        assertEquals("secreta", config.password)
+        assertEquals(SAMPLE_PASSWORD, config.password)
     }
 
     @Test
     fun `toString no muestra la contrasena`() {
-        val text = parse(username = "ana", password = "secreta").toString()
+        val text = parse(username = "ana", password = SAMPLE_PASSWORD).toString()
 
-        assertFalse(text.contains("secreta"))
+        assertFalse(text.contains(SAMPLE_PASSWORD))
         assertTrue(text.contains("***"))
     }
 }

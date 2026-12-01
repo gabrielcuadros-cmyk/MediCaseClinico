@@ -14,6 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
+/** Valor ficticio que cumple la validación de longitud. */
+private const val VALID_PASSWORD = "valor-ficticio"
+
 class RegisterUserUseCaseTest {
 
     private class FakeAuthRepository(private val failWith: AuthError? = null) : AuthRepository {
@@ -51,11 +54,11 @@ class RegisterUserUseCaseTest {
             name = "  Ana Pérez ",
             email = " ana@ejemplo.com ",
             phone = "+51 987 654 321",
-            password = "secreto123"
+            password = VALID_PASSWORD
         )
 
         assertEquals("uid-1", result.getOrThrow().uid)
-        assertEquals(listOf(Triple("Ana Pérez", "ana@ejemplo.com", "secreto123")), auth.registered)
+        assertEquals(listOf(Triple("Ana Pérez", "ana@ejemplo.com", VALID_PASSWORD)), auth.registered)
         assertEquals(
             listOf(UserProfile(uid = "uid-1", name = "Ana Pérez", email = "ana@ejemplo.com", phone = "+51987654321")),
             profiles.saved
@@ -70,7 +73,7 @@ class RegisterUserUseCaseTest {
             name = "Ana Pérez",
             email = "ana@ejemplo.com",
             phone = "987654321",
-            password = "secreto123"
+            password = VALID_PASSWORD
         )
 
         assertEquals(AuthError.EMAIL_ALREADY_IN_USE, (result.exceptionOrNull() as AuthException).error)
@@ -83,7 +86,7 @@ class RegisterUserUseCaseTest {
             name = "Ana Pérez",
             email = "ana@ejemplo.com",
             phone = "987654321",
-            password = "secreto123"
+            password = VALID_PASSWORD
         )
 
         assertEquals("uid-1", result.getOrThrow().uid)

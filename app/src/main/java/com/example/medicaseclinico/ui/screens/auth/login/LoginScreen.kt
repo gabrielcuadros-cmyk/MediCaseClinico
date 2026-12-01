@@ -216,8 +216,8 @@ private fun LoginScreenPreview(
 private fun LoginFilledPreview() {
     LoginScreenPreview(
         uiState = LoginUiState(),
-        email = "doctor.diaz@gmail.com",
-        password = "contraseña12"
+        email = "usuario@example.com",
+        password = "********"
     )
 }
 
@@ -230,7 +230,7 @@ private fun LoginErrorsPreview() {
             passwordError = AuthFieldError.PASSWORD_REQUIRED,
             error = AuthError.INVALID_CREDENTIALS
         ),
-        email = "doctor.diaz"
+        email = "usuario"
     )
 }
 
@@ -239,7 +239,7 @@ private fun LoginErrorsPreview() {
 private fun LoginSubmittingPreview() {
     LoginScreenPreview(
         uiState = LoginUiState(isSubmitting = true),
-        email = "doctor.diaz@gmail.com",
-        password = "contraseña12"
+        email = "usuario@example.com",
+        password = "********"
     )
 }
