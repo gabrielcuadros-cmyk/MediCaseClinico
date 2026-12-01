@@ -126,7 +126,7 @@ El firmware (Arduino IDE 2) está en [firmware/medicase_esp32](firmware/medicase
 ## Seguridad
 
 - El repositorio no contiene claves ni archivos de configuración privados. `local.properties`, `google-services.json` y `firmware/.../secrets.h` están en `.gitignore`.
-- Las credenciales del broker MQTT se leen al compilar desde `local.properties`; la persona que usa la app nunca las ve.
+- Las credenciales del broker MQTT se leen al compilar desde `local.properties`; la persona que usa la app nunca las ve. **Ojo:** el APK compilado lleva esas credenciales dentro (`BuildConfig`), así que para compartir un APK hay que compilarlo con credenciales de demostración de permisos limitados, nunca con las reales.
 - El PIN del estuche nunca se guarda en la app y no viaja sin TLS (sin conexión segura, la app lo bloquea).
 - Cada cuenta solo lee lo suyo en Firestore, y un estuche pertenece a una sola cuenta.
 

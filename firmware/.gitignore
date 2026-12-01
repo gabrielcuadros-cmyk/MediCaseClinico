@@ -1,2 +1,7 @@
 # Credenciales del Wi-Fi y del broker: NUNCA se suben (la plantilla es secrets.example.h)
 secrets.h
+
+# Exportaciones binarias de Arduino IDE junto al sketch (se generan al compilar)
+*.ino.bin
+*.ino.hex
+*.ino.elf
